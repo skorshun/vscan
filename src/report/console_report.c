@@ -1,9 +1,16 @@
 #include "report/console_report.h"
 
+#include "service/banner.h"
+#include "util/text.h"
+
 #include <arpa/inet.h>
 #include <netdb.h>
+#include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
+
+#define BANNER_PREVIEW_MAX 60
+#define ELLIPSIS           "..."
 
 /* Well-known name of the port from the system services database (/etc/services). */
 static const char *service_name(uint16_t port)
@@ -21,6 +28,59 @@ static void print_header(const struct target *target)
     }
 }
 
+static bool has_any_banner(const struct scan_results *results)
+{
+    for (size_t i = 0; i < results->count; i++) {
+        if (results->items[i].banner != NULL) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* First line of the banner, escaped and cut to fit into `size` bytes. */
+static void format_banner_preview(const struct banner *banner, char *out, size_t size)
+{
+    size_t line = text_first_line_length(banner->data, banner->length);
+    if (line == 0) {
+        line = banner->length; /* banner starts with a newline: show it all */
+    }
+
+    size_t room = size - strlen(ELLIPSIS); /* reserve space for "..." */
+    size_t consumed = text_escape(banner->data, line, out, room);
+    if (consumed < line) {
+        strcat(out, ELLIPSIS);
+    }
+}
+
+static void print_table_header(bool show_banners)
+{
+    if (show_banners) {
+        printf("%-12s %-10s %-16s %s\n", "PORT", "STATE", "SERVICE", "BANNER");
+    } else {
+        printf("%-12s %-10s %s\n", "PORT", "STATE", "SERVICE");
+    }
+}
+
+static void print_port_row(const struct port_result *item, bool show_banners)
+{
+    char port_label[16];
+    snprintf(port_label, sizeof(port_label), "%u/tcp", (unsigned)item->port);
+    const char *state = port_state_to_string(item->state);
+    const char *service = service_name(item->port);
+
+    if (!show_banners) {
+        printf("%-12s %-10s %s\n", port_label, state, service);
+        return;
+    }
+
+    char preview[BANNER_PREVIEW_MAX + 1] = "";
+    if (item->banner != NULL) {
+        format_banner_preview(item->banner, preview, sizeof(preview));
+    }
+    printf("%-12s %-10s %-16s %s\n", port_label, state, service, preview);
+}
+
 static void print_open_ports(const struct scan_results *results, size_t open_count)
 {
     if (open_count == 0) {
@@ -28,17 +88,13 @@ static void print_open_ports(const struct scan_results *results, size_t open_cou
         return;
     }
 
-    printf("%-12s %-10s %s\n", "PORT", "STATE", "SERVICE");
-    for (size_t i = 0; i < results->count; i++) {
-        const struct port_result *item = &results->items[i];
-        if (item->state != PORT_OPEN) {
-            continue;
-        }
+    bool show_banners = has_any_banner(results);
+    print_table_header(show_banners);
 
-        char port_label[16];
-        snprintf(port_label, sizeof(port_label), "%u/tcp", (unsigned)item->port);
-        printf("%-12s %-10s %s\n", port_label, port_state_to_string(item->state),
-               service_name(item->port));
+    for (size_t i = 0; i < results->count; i++) {
+        if (results->items[i].state == PORT_OPEN) {
+            print_port_row(&results->items[i], show_banners);
+        }
     }
 }
 
