@@ -62,6 +62,52 @@ static int parse_int_in_range(const char *text, long min, long max, int *out)
     return 0;
 }
 
+/* Parses a numeric option value; `what` names it in the error message. */
+static int parse_option_int(const char *what, const char *text, int min, int max, int *out)
+{
+    if (parse_int_in_range(text, min, max, out) != 0) {
+        log_error("invalid %s '%s': expected %d-%d", what, text, min, max);
+        return -1;
+    }
+    return 0;
+}
+
+/* Applies one option from getopt_long. Returns CLI_CONTINUE to keep parsing. */
+static enum cli_result handle_option(int opt, const char *program_name,
+                                     struct scan_config *config)
+{
+    switch (opt) {
+    case 'p':
+        config->port_spec = optarg;
+        return CLI_CONTINUE;
+    case 'T':
+        if (parse_option_int("timeout (ms)", optarg, MIN_TIMEOUT_MS, MAX_TIMEOUT_MS,
+                             &config->timeout_ms) != 0) {
+            return CLI_EXIT_ERROR;
+        }
+        return CLI_CONTINUE;
+    case 'j':
+        if (parse_option_int("thread count", optarg, MIN_THREADS, MAX_THREADS,
+                             &config->thread_count) != 0) {
+            return CLI_EXIT_ERROR;
+        }
+        return CLI_CONTINUE;
+    case 'v':
+        config->verbosity++;
+        return CLI_CONTINUE;
+    case 'h':
+        cli_print_usage(program_name);
+        return CLI_EXIT_OK;
+    case 'V':
+        printf("vscan %s\n", VSCAN_VERSION);
+        return CLI_EXIT_OK;
+    default:
+        /* getopt_long has already printed what was wrong */
+        fprintf(stderr, "Try '%s --help' for more information.\n", program_name);
+        return CLI_EXIT_ERROR;
+    }
+}
+
 static enum cli_result parse_target(int argc, char **argv, struct scan_config *config)
 {
     int positional_count = argc - optind;
@@ -85,39 +131,9 @@ enum cli_result cli_parse(int argc, char **argv, struct scan_config *config)
 
     int opt;
     while ((opt = getopt_long(argc, argv, short_options, long_options, NULL)) != -1) {
-        switch (opt) {
-        case 'p':
-            config->port_spec = optarg;
-            break;
-        case 'T':
-            if (parse_int_in_range(optarg, MIN_TIMEOUT_MS, MAX_TIMEOUT_MS,
-                                   &config->timeout_ms) != 0) {
-                log_error("invalid timeout '%s': expected %d-%d ms", optarg,
-                          MIN_TIMEOUT_MS, MAX_TIMEOUT_MS);
-                return CLI_EXIT_ERROR;
-            }
-            break;
-        case 'j':
-            if (parse_int_in_range(optarg, MIN_THREADS, MAX_THREADS,
-                                   &config->thread_count) != 0) {
-                log_error("invalid thread count '%s': expected %d-%d", optarg, MIN_THREADS,
-                          MAX_THREADS);
-                return CLI_EXIT_ERROR;
-            }
-            break;
-        case 'v':
-            config->verbosity++;
-            break;
-        case 'h':
-            cli_print_usage(argv[0]);
-            return CLI_EXIT_OK;
-        case 'V':
-            printf("vscan %s\n", VSCAN_VERSION);
-            return CLI_EXIT_OK;
-        default:
-            /* getopt_long has already printed what was wrong */
-            fprintf(stderr, "Try '%s --help' for more information.\n", argv[0]);
-            return CLI_EXIT_ERROR;
+        enum cli_result result = handle_option(opt, argv[0], config);
+        if (result != CLI_CONTINUE) {
+            return result;
         }
     }
 
