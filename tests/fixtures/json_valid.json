@@ -1,0 +1,11 @@
+{
+    "version": 1,
+    "name": "vscan",
+    "items": [1, 2, 3],
+    "group": 2,
+    "negative": -1,
+    "fraction": 1.5,
+    "big": 100,
+    "flag": true,
+    "not_bool": "yes"
+}

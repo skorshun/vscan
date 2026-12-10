@@ -57,7 +57,8 @@ TEST_DIR  := $(BUILD_DIR)/tests
 TEST_BINS := $(TEST_DIR)/test_port_range \
              $(TEST_DIR)/test_thread_pool \
              $(TEST_DIR)/test_text \
-             $(TEST_DIR)/test_file
+             $(TEST_DIR)/test_file \
+             $(TEST_DIR)/test_json_utils
 
 $(TEST_DIR)/test_port_range: tests/test_port_range.c \
 	$(OBJ_DIR)/net/port_range.o $(OBJ_DIR)/util/log.o
@@ -69,6 +70,10 @@ $(TEST_DIR)/test_text: tests/test_text.c $(OBJ_DIR)/util/text.o
 
 $(TEST_DIR)/test_file: tests/test_file.c \
 	$(OBJ_DIR)/util/file.o $(OBJ_DIR)/util/log.o
+
+$(TEST_DIR)/test_json_utils: tests/test_json_utils.c \
+	$(OBJ_DIR)/util/json_utils.o $(OBJ_DIR)/util/file.o $(OBJ_DIR)/util/log.o \
+	$(OBJ_DIR)/third_party/cjson/cJSON.o
 
 $(TEST_DIR)/%:
 	@mkdir -p $(dir $@)
