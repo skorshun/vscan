@@ -1,0 +1,40 @@
+#include "scan/scan_result.h"
+
+#include "util/log.h"
+
+#include <stdlib.h>
+
+int scan_results_init(struct scan_results *results, size_t count)
+{
+    results->items = calloc(count, sizeof(*results->items));
+    if (results->items == NULL) {
+        log_error("out of memory");
+        results->count = 0;
+        return -1;
+    }
+    results->count = count;
+    return 0;
+}
+
+void scan_results_free(struct scan_results *results)
+{
+    free(results->items);
+    results->items = NULL;
+    results->count = 0;
+}
+
+const char *port_state_to_string(enum port_state state)
+{
+    switch (state) {
+    case PORT_OPEN:
+        return "open";
+    case PORT_CLOSED:
+        return "closed";
+    case PORT_FILTERED:
+        return "filtered";
+    case PORT_ERROR:
+        return "error";
+    default:
+        return "unknown";
+    }
+}

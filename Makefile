@@ -1,0 +1,70 @@
+# vscan — educational network security scanner
+
+CC        ?= cc
+SRC_DIR   := src
+BUILD_DIR := build
+OBJ_DIR   := $(BUILD_DIR)/obj
+TARGET    := $(BUILD_DIR)/vscan
+
+CPPFLAGS  := -I$(SRC_DIR) -D_POSIX_C_SOURCE=200809L -MMD -MP
+CFLAGS    := -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -O2 -g -pthread
+LDFLAGS   :=
+LDLIBS    := -pthread
+
+# `make SANITIZE=1` builds with runtime checkers.
+# On macOS only UBSan is used: Apple's ASan runtime hangs on recent macOS
+# versions; use `leaks --atExit -- build/vscan ...` to find memory leaks there.
+ifeq ($(shell uname -s),Darwin)
+  SANITIZERS := undefined
+else
+  SANITIZERS := address,undefined
+endif
+
+ifeq ($(SANITIZE),1)
+  CFLAGS  += -O0 -fsanitize=$(SANITIZERS) -fno-omit-frame-pointer
+  LDFLAGS += -fsanitize=$(SANITIZERS)
+endif
+
+SRCS := $(shell find $(SRC_DIR) -name '*.c')
+OBJS := $(SRCS:$(SRC_DIR)/%.c=$(OBJ_DIR)/%.o)
+DEPS := $(OBJS:.o=.d)
+
+.PHONY: all clean test run
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS)
+	$(CC) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@
+
+# ---- tests -----------------------------------------------------------------
+# Each test is linked only with the modules it needs.
+
+TEST_DIR  := $(BUILD_DIR)/tests
+TEST_BINS := $(TEST_DIR)/test_port_range $(TEST_DIR)/test_thread_pool
+
+$(TEST_DIR)/test_port_range: tests/test_port_range.c \
+	$(OBJ_DIR)/net/port_range.o $(OBJ_DIR)/util/log.o
+
+$(TEST_DIR)/test_thread_pool: tests/test_thread_pool.c \
+	$(OBJ_DIR)/core/thread_pool.o $(OBJ_DIR)/util/log.o
+
+$(TEST_DIR)/%:
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) $^ -o $@ $(LDLIBS)
+
+test: $(TEST_BINS)
+	@for t in $(TEST_BINS); do ./$$t || exit 1; done
+
+# ---- helpers ---------------------------------------------------------------
+
+run: $(TARGET)
+	./$(TARGET) -p 1-1024 127.0.0.1
+
+clean:
+	rm -rf $(BUILD_DIR)
+
+-include $(DEPS)
