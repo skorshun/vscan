@@ -7,12 +7,14 @@
 #include "net/port_range.h"
 #include "net/target.h"
 #include "scan/scan_result.h"
+#include "service/probe.h"
 
 struct scan_options {
-    int timeout_ms;        /* per-port connect timeout */
-    size_t thread_count;   /* number of ports probed in parallel */
-    bool grab_banners;     /* read what open ports send */
-    int banner_timeout_ms; /* how long to wait for each banner probe */
+    int timeout_ms;                  /* per-port connect timeout */
+    size_t thread_count;             /* number of ports probed in parallel */
+    bool grab_banners;               /* read what open ports send */
+    int banner_timeout_ms;           /* how long to wait for each banner probe */
+    const struct probe_list *probes; /* required when grab_banners is set; not owned */
 };
 
 /*

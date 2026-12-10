@@ -7,12 +7,15 @@
 #include "report/console_report.h"
 #include "scan/connect_scan.h"
 #include "scan/scan_result.h"
+#include "service/probe.h"
 #include "util/log.h"
 #include "util/sys_limits.h"
 #include "util/time_utils.h"
 
 /* File descriptors kept free for stdin/stdout/stderr, DNS lookups, etc. */
 #define FD_RESERVE 16
+
+#define PROBES_FILE "data/probes.json"
 
 /*
  * Each worker holds at most one socket, so the thread count is limited by
@@ -32,43 +35,62 @@ static size_t choose_thread_count(size_t requested, size_t port_count)
     return threads;
 }
 
-static int run_scan(const struct scan_config *config)
+/* Runs the scan with everything already prepared and prints the report. */
+static int execute_scan(const struct scan_config *config, const struct target *target,
+                        const struct port_list *ports, const struct probe_list *probes,
+                        struct scan_results *results)
 {
-    struct port_list ports = {0};
-    struct target target = {0};
-    struct scan_results results = {0};
-
-    if (port_list_parse(config->port_spec, &ports) != 0) {
-        return -1;
-    }
-    if (target_resolve(config->target, &target) != 0 ||
-        scan_results_init(&results, ports.count) != 0) {
-        port_list_free(&ports);
-        return -1;
-    }
-
     struct scan_options options = {
         .timeout_ms = config->timeout_ms,
-        .thread_count = choose_thread_count((size_t)config->thread_count, ports.count),
+        .thread_count = choose_thread_count((size_t)config->thread_count, ports->count),
         .grab_banners = config->grab_banners,
         .banner_timeout_ms = config->banner_timeout_ms,
+        .probes = probes,
     };
 
-    log_info("Scanning %s (%s): %zu port(s), %zu thread(s), timeout %d ms", target.hostname,
-             target.ip, ports.count, options.thread_count, options.timeout_ms);
+    log_info("Scanning %s (%s): %zu port(s), %zu thread(s), timeout %d ms", target->hostname,
+             target->ip, ports->count, options.thread_count, options.timeout_ms);
     if (options.grab_banners) {
-        log_info("Banner grabbing enabled, timeout %d ms per probe", options.banner_timeout_ms);
+        log_info("Banner grabbing enabled: %zu probe(s), timeout %d ms per probe",
+                 probes->count, options.banner_timeout_ms);
     }
 
     double started = time_now_seconds();
-    int status = connect_scan_run(&target, &ports, &options, &results);
+    int status = connect_scan_run(target, ports, &options, results);
     double elapsed = time_now_seconds() - started;
 
     if (status == 0) {
-        report_print_console(&target, &results, elapsed);
+        report_print_console(target, results, elapsed);
+    }
+    return status;
+}
+
+/* Loads and validates all inputs, runs the scan, then releases everything. */
+static int run_scan(const struct scan_config *config)
+{
+    struct port_list ports = {0};
+    struct probe_list probes = {0};
+    struct target target = {0};
+    struct scan_results results = {0};
+    int status = -1;
+
+    /* Cheap local checks first, network (DNS) last. */
+    if (port_list_parse(config->port_spec, &ports) != 0) {
+        goto cleanup;
+    }
+    if (config->grab_banners && probe_list_load(PROBES_FILE, &probes) != 0) {
+        goto cleanup;
+    }
+    if (target_resolve(config->target, &target) != 0 ||
+        scan_results_init(&results, ports.count) != 0) {
+        goto cleanup;
     }
 
+    status = execute_scan(config, &target, &ports, &probes, &results);
+
+cleanup:
     scan_results_free(&results);
+    probe_list_free(&probes);
     port_list_free(&ports);
     return status;
 }

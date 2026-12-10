@@ -3,21 +3,24 @@
 
 #include <stddef.h>
 
+#include "service/probe.h"
+
 #define BANNER_MAX 1024
 
 /* What a service sent us. Raw, untrusted bytes: escape before printing. */
 struct banner {
-    char data[BANNER_MAX + 1]; /* NUL-terminated, but may contain NUL bytes */
-    size_t length;             /* number of valid bytes in `data` */
-    const char *probe;         /* name of the probe that got the answer */
+    char data[BANNER_MAX + 1];   /* NUL-terminated, but may contain NUL bytes */
+    size_t length;               /* number of valid bytes in `data` */
+    char probe[PROBE_NAME_MAX];  /* name of the probe that got the answer */
 };
 
 /*
- * Reads a banner from a connected socket. First waits for the service to
- * speak on its own (SSH, FTP, SMTP...); if it stays silent, sends an HTTP
- * request and reads the answer. Each step waits at most `timeout_ms`.
+ * Reads a banner from a connected socket by trying `probes` in order on the
+ * same connection until one gets an answer. A probe without a payload just
+ * listens, which catches services that talk first (SSH, FTP, SMTP...).
+ * Each probe waits at most `timeout_ms`.
  * Returns 0 if any data was received, -1 otherwise.
  */
-int banner_grab(int fd, int timeout_ms, struct banner *out);
+int banner_grab(int fd, const struct probe_list *probes, int timeout_ms, struct banner *out);
 
 #endif
