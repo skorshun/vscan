@@ -7,17 +7,25 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+/* Long-only options get codes outside the character range so they cannot
+ * clash with short options. */
+enum {
+    OPT_BANNER_TIMEOUT = 256
+};
+
 static const struct option long_options[] = {
-    { "ports",   required_argument, NULL, 'p' },
-    { "timeout", required_argument, NULL, 'T' },
-    { "threads", required_argument, NULL, 'j' },
-    { "verbose", no_argument,       NULL, 'v' },
-    { "help",    no_argument,       NULL, 'h' },
-    { "version", no_argument,       NULL, 'V' },
+    { "ports",          required_argument, NULL, 'p' },
+    { "timeout",        required_argument, NULL, 'T' },
+    { "threads",        required_argument, NULL, 'j' },
+    { "banners",        no_argument,       NULL, 'b' },
+    { "banner-timeout", required_argument, NULL, OPT_BANNER_TIMEOUT },
+    { "verbose",        no_argument,       NULL, 'v' },
+    { "help",           no_argument,       NULL, 'h' },
+    { "version",        no_argument,       NULL, 'V' },
     { NULL, 0, NULL, 0 }
 };
 
-static const char *short_options = "p:T:j:vhV";
+static const char *short_options = "p:T:j:bvhV";
 
 void cli_print_usage(const char *program_name)
 {
@@ -33,11 +41,16 @@ void cli_print_usage(const char *program_name)
            "                        (default: %d, range: %d-%d)\n"
            "  -j, --threads <n>     number of ports probed in parallel\n"
            "                        (default: %d, range: %d-%d)\n"
+           "  -b, --banners         read banners from open ports\n"
+           "      --banner-timeout <ms>\n"
+           "                        wait per banner probe, used with -b\n"
+           "                        (default: %d, range: %d-%d)\n"
            "  -v, --verbose         print debug output\n"
            "  -h, --help            show this help and exit\n"
            "  -V, --version         show version and exit\n",
            program_name, DEFAULT_PORT_SPEC, DEFAULT_TIMEOUT_MS, MIN_TIMEOUT_MS,
-           MAX_TIMEOUT_MS, DEFAULT_THREADS, MIN_THREADS, MAX_THREADS);
+           MAX_TIMEOUT_MS, DEFAULT_THREADS, MIN_THREADS, MAX_THREADS,
+           DEFAULT_BANNER_TIMEOUT_MS, MIN_TIMEOUT_MS, MAX_TIMEOUT_MS);
 }
 
 static void set_defaults(struct scan_config *config)
@@ -46,6 +59,8 @@ static void set_defaults(struct scan_config *config)
     config->port_spec = DEFAULT_PORT_SPEC;
     config->timeout_ms = DEFAULT_TIMEOUT_MS;
     config->thread_count = DEFAULT_THREADS;
+    config->grab_banners = false;
+    config->banner_timeout_ms = DEFAULT_BANNER_TIMEOUT_MS;
     config->verbosity = 0;
 }
 
@@ -89,6 +104,15 @@ static enum cli_result handle_option(int opt, const char *program_name,
     case 'j':
         if (parse_option_int("thread count", optarg, MIN_THREADS, MAX_THREADS,
                              &config->thread_count) != 0) {
+            return CLI_EXIT_ERROR;
+        }
+        return CLI_CONTINUE;
+    case 'b':
+        config->grab_banners = true;
+        return CLI_CONTINUE;
+    case OPT_BANNER_TIMEOUT:
+        if (parse_option_int("banner timeout (ms)", optarg, MIN_TIMEOUT_MS, MAX_TIMEOUT_MS,
+                             &config->banner_timeout_ms) != 0) {
             return CLI_EXIT_ERROR;
         }
         return CLI_CONTINUE;

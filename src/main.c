@@ -50,10 +50,15 @@ static int run_scan(const struct scan_config *config)
     struct scan_options options = {
         .timeout_ms = config->timeout_ms,
         .thread_count = choose_thread_count((size_t)config->thread_count, ports.count),
+        .grab_banners = config->grab_banners,
+        .banner_timeout_ms = config->banner_timeout_ms,
     };
 
     log_info("Scanning %s (%s): %zu port(s), %zu thread(s), timeout %d ms", target.hostname,
              target.ip, ports.count, options.thread_count, options.timeout_ms);
+    if (options.grab_banners) {
+        log_info("Banner grabbing enabled, timeout %d ms per probe", options.banner_timeout_ms);
+    }
 
     double started = time_now_seconds();
     int status = connect_scan_run(&target, &ports, &options, &results);
