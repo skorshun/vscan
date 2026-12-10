@@ -58,7 +58,8 @@ static void format_banner_preview(const struct banner *banner, char *out, size_t
     size_t room = size - strlen(ELLIPSIS); /* reserve space for "..." */
     size_t consumed = text_escape(banner->data, line, out, room);
     if (consumed < line) {
-        strcat(out, ELLIPSIS);
+        size_t used = strlen(out);
+        snprintf(out + used, size - used, "%s", ELLIPSIS);
     }
 }
 
