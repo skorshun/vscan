@@ -1,11 +1,11 @@
 #include "cli/cli.h"
 
-#include "util/log.h"
-
 #include <errno.h>
 #include <getopt.h>
 #include <stdio.h>
 #include <stdlib.h>
+
+#include "util/log.h"
 
 /* Long-only options get codes outside the character range so they cannot
  * clash with short options. */

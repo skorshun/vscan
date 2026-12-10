@@ -1,8 +1,5 @@
 #include "net/socket_utils.h"
 
-#include "net/socket_io.h"
-#include "util/log.h"
-
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -10,6 +7,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+
+#include "net/socket_io.h"
+#include "util/log.h"
 
 #define ERROR_TEXT_MAX 128
 

@@ -1,11 +1,11 @@
 #include "net/target.h"
 
-#include "net/socket_utils.h"
-#include "util/log.h"
-
 #include <netdb.h>
 #include <stdio.h>
 #include <string.h>
+
+#include "net/socket_utils.h"
+#include "util/log.h"
 
 static const struct addrinfo *pick_preferred_address(const struct addrinfo *list)
 {

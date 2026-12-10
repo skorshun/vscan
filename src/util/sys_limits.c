@@ -1,10 +1,10 @@
 #include "util/sys_limits.h"
 
-#include "util/log.h"
-
 #include <errno.h>
 #include <string.h>
 #include <sys/resource.h>
+
+#include "util/log.h"
 
 size_t sys_raise_fd_limit(size_t wanted)
 {

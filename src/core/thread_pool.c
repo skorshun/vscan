@@ -1,11 +1,11 @@
 #include "core/thread_pool.h"
 
-#include "util/log.h"
-
 #include <pthread.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "util/log.h"
 
 struct task {
     task_fn fn;

@@ -1,8 +1,8 @@
-#include "net/port_range.h"
-#include "util/log.h"
-
 #include <stdio.h>
 #include <stdlib.h>
+
+#include "net/port_range.h"
+#include "util/log.h"
 
 static int failures = 0;
 

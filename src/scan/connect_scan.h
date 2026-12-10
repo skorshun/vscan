@@ -1,12 +1,12 @@
 #ifndef VSCAN_SCAN_CONNECT_SCAN_H
 #define VSCAN_SCAN_CONNECT_SCAN_H
 
+#include <stdbool.h>
+#include <stddef.h>
+
 #include "net/port_range.h"
 #include "net/target.h"
 #include "scan/scan_result.h"
-
-#include <stdbool.h>
-#include <stddef.h>
 
 struct scan_options {
     int timeout_ms;        /* per-port connect timeout */

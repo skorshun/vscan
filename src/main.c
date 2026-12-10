@@ -1,3 +1,6 @@
+#include <signal.h>
+#include <stdlib.h>
+
 #include "cli/cli.h"
 #include "net/port_range.h"
 #include "net/target.h"
@@ -7,9 +10,6 @@
 #include "util/log.h"
 #include "util/sys_limits.h"
 #include "util/time_utils.h"
-
-#include <signal.h>
-#include <stdlib.h>
 
 /* File descriptors kept free for stdin/stdout/stderr, DNS lookups, etc. */
 #define FD_RESERVE 16

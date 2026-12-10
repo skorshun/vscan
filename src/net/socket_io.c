@@ -1,10 +1,10 @@
 #include "net/socket_io.h"
 
-#include "util/time_utils.h"
-
 #include <errno.h>
 #include <stdbool.h>
 #include <sys/socket.h>
+
+#include "util/time_utils.h"
 
 /* Milliseconds left until `deadline` (seconds, monotonic), never negative. */
 static int remaining_ms(double deadline)

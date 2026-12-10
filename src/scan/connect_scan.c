@@ -1,12 +1,12 @@
 #include "scan/connect_scan.h"
 
+#include <stdlib.h>
+#include <unistd.h>
+
 #include "core/thread_pool.h"
 #include "net/socket_utils.h"
 #include "service/banner.h"
 #include "util/log.h"
-
-#include <stdlib.h>
-#include <unistd.h>
 
 /* Everything a worker needs to scan one port. */
 struct port_task {

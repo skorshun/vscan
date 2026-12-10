@@ -1,8 +1,8 @@
-#include "core/thread_pool.h"
-#include "util/log.h"
-
 #include <stdio.h>
 #include <stdlib.h>
+
+#include "core/thread_pool.h"
+#include "util/log.h"
 
 #define TASK_COUNT 10000
 

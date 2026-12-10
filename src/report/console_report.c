@@ -1,13 +1,13 @@
 #include "report/console_report.h"
 
-#include "service/banner.h"
-#include "util/text.h"
-
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
+
+#include "service/banner.h"
+#include "util/text.h"
 
 #define BANNER_PREVIEW_MAX 60
 #define ELLIPSIS           "..."
