@@ -12,6 +12,7 @@ struct thread_pool;
 /*
  * Starts `thread_count` worker threads that wait for tasks.
  * Returns NULL on failure (an error is logged).
+ * The caller owns the pool and releases it with thread_pool_destroy().
  */
 struct thread_pool *thread_pool_create(size_t thread_count);
 
@@ -20,7 +21,8 @@ size_t thread_pool_size(const struct thread_pool *pool);
 
 /*
  * Queues a task. Some worker will call fn(arg) later.
- * `arg` must stay valid until the task has finished.
+ * The pool does not take ownership of `arg`: it must stay valid until
+ * the task has finished, and the caller frees it afterwards.
  * Returns 0 on success, -1 if out of memory.
  */
 int thread_pool_submit(struct thread_pool *pool, task_fn fn, void *arg);
