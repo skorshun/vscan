@@ -54,7 +54,10 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.c
 # Each test is linked only with the modules it needs.
 
 TEST_DIR  := $(BUILD_DIR)/tests
-TEST_BINS := $(TEST_DIR)/test_port_range $(TEST_DIR)/test_thread_pool $(TEST_DIR)/test_text
+TEST_BINS := $(TEST_DIR)/test_port_range \
+             $(TEST_DIR)/test_thread_pool \
+             $(TEST_DIR)/test_text \
+             $(TEST_DIR)/test_file
 
 $(TEST_DIR)/test_port_range: tests/test_port_range.c \
 	$(OBJ_DIR)/net/port_range.o $(OBJ_DIR)/util/log.o
@@ -63,6 +66,9 @@ $(TEST_DIR)/test_thread_pool: tests/test_thread_pool.c \
 	$(OBJ_DIR)/core/thread_pool.o $(OBJ_DIR)/util/log.o
 
 $(TEST_DIR)/test_text: tests/test_text.c $(OBJ_DIR)/util/text.o
+
+$(TEST_DIR)/test_file: tests/test_file.c \
+	$(OBJ_DIR)/util/file.o $(OBJ_DIR)/util/log.o
 
 $(TEST_DIR)/%:
 	@mkdir -p $(dir $@)
