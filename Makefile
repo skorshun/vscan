@@ -65,7 +65,8 @@ TEST_BINS := $(TEST_DIR)/test_port_range \
              $(TEST_DIR)/test_json_utils \
              $(TEST_DIR)/test_probe \
              $(TEST_DIR)/test_fingerprint_db \
-             $(TEST_DIR)/test_matcher
+             $(TEST_DIR)/test_matcher \
+             $(TEST_DIR)/test_services_db
 
 $(TEST_DIR)/test_port_range: tests/test_port_range.c \
 	$(OBJ_DIR)/net/port_range.o $(OBJ_DIR)/util/log.o
@@ -87,6 +88,9 @@ $(TEST_DIR)/test_fingerprint_db: tests/test_fingerprint_db.c \
 
 $(TEST_DIR)/test_matcher: tests/test_matcher.c $(OBJ_DIR)/fingerprint/matcher.o \
 	$(OBJ_DIR)/fingerprint/fingerprint_db.o $(JSON_OBJS)
+
+$(TEST_DIR)/test_services_db: tests/test_services_db.c \
+	$(OBJ_DIR)/fingerprint/matcher.o $(OBJ_DIR)/fingerprint/fingerprint_db.o $(JSON_OBJS)
 
 $(TEST_DIR)/%:
 	@mkdir -p $(dir $@)

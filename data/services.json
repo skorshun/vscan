@@ -1,0 +1,243 @@
+{
+    "version": 1,
+    "fingerprints": [
+        {
+            "service": "ssh",
+            "product": "OpenSSH",
+            "pattern": "^SSH-[0-9.]+-OpenSSH_([A-Za-z0-9.]+)( ([^\r\n]+))?",
+            "version_group": 1,
+            "info_group": 3
+        },
+        {
+            "service": "ssh",
+            "product": "Dropbear",
+            "pattern": "^SSH-[0-9.]+-dropbear_([0-9.]+)",
+            "version_group": 1
+        },
+        {
+            "service": "ssh",
+            "pattern": "^SSH-[0-9.]+-([^\r\n]+)",
+            "info_group": 1
+        },
+
+        {
+            "service": "ftp",
+            "product": "vsftpd",
+            "pattern": "^220 \\(vsFTPd ([0-9.]+)\\)",
+            "version_group": 1
+        },
+        {
+            "service": "ftp",
+            "product": "ProFTPD",
+            "pattern": "^220[ -]ProFTPD( ([0-9.a-z]+))?",
+            "version_group": 2
+        },
+        {
+            "service": "ftp",
+            "product": "Pure-FTPd",
+            "pattern": "^220-+ ?Welcome to Pure-FTPd"
+        },
+        {
+            "service": "ftp",
+            "product": "FileZilla Server",
+            "pattern": "^220[ -]FileZilla Server( version)? ?([0-9.a-z]*)",
+            "version_group": 2
+        },
+
+        {
+            "service": "smtp",
+            "product": "Postfix",
+            "pattern": "^220 [^ ]+ ESMTP Postfix( \\(([^)]+)\\))?",
+            "info_group": 2
+        },
+        {
+            "service": "smtp",
+            "product": "Exim",
+            "pattern": "^220 [^\r\n]* ESMTP Exim ([0-9.]+)",
+            "version_group": 1
+        },
+        {
+            "service": "smtp",
+            "product": "Sendmail",
+            "pattern": "^220 [^\r\n]* ESMTP Sendmail ([0-9.]+)",
+            "version_group": 1
+        },
+        {
+            "service": "smtp",
+            "product": "Microsoft ESMTP",
+            "pattern": "^220 [^\r\n]*Microsoft ESMTP MAIL Service"
+        },
+        {
+            "service": "smtp",
+            "product": "Mailpit",
+            "pattern": "^220 [^ ]+ Mailpit ESMTP"
+        },
+        {
+            "service": "smtp",
+            "pattern": "^220[ -][^\r\n]*E?SMTP",
+            "ignore_case": true
+        },
+        {
+            "service": "ftp",
+            "pattern": "^220[ -][^\r\n]*FTP",
+            "ignore_case": true
+        },
+
+        {
+            "service": "pop3",
+            "product": "Dovecot",
+            "pattern": "^\\+OK [^\r\n]*Dovecot"
+        },
+        {
+            "service": "pop3",
+            "pattern": "^\\+OK"
+        },
+        {
+            "service": "imap",
+            "product": "Dovecot",
+            "pattern": "^\\* OK [^\r\n]*Dovecot"
+        },
+        {
+            "service": "imap",
+            "pattern": "^\\* OK"
+        },
+
+        {
+            "service": "mysql",
+            "product": "MariaDB",
+            "pattern": "^.{4}\n(5\\.5\\.5-)?([0-9]+\\.[0-9]+\\.[0-9]+)-MariaDB(-([^\u0001]+))?\u0001",
+            "version_group": 2,
+            "info_group": 4
+        },
+        {
+            "service": "mysql",
+            "product": "MySQL",
+            "pattern": "^.{4}\n([0-9]+\\.[0-9]+\\.[0-9]+)(-([^\u0001]+))?\u0001",
+            "version_group": 1,
+            "info_group": 3
+        },
+        {
+            "service": "mysql",
+            "pattern": "^.{7}Host '[^']*' is not allowed to connect to this (MySQL|MariaDB) server",
+            "info_group": 1
+        },
+
+        {
+            "service": "redis",
+            "product": "Redis",
+            "pattern": "^-ERR unknown command .*, with args beginning with"
+        },
+        {
+            "service": "redis",
+            "product": "Redis",
+            "pattern": "^-(DENIED Redis is running in protected mode|NOAUTH Authentication required)"
+        },
+
+        {
+            "service": "vnc",
+            "pattern": "^RFB ([0-9]{3}\\.[0-9]{3})",
+            "info_group": 1
+        },
+
+        {
+            "service": "http",
+            "product": "nginx",
+            "pattern": "^HTTP/[0-9.]+ [0-9]{3}.*\r\nServer: nginx(/([0-9.]+))?",
+            "version_group": 2,
+            "ignore_case": true
+        },
+        {
+            "service": "http",
+            "product": "OpenResty",
+            "pattern": "^HTTP/[0-9.]+ [0-9]{3}.*\r\nServer: openresty(/([0-9.]+))?",
+            "version_group": 2,
+            "ignore_case": true
+        },
+        {
+            "service": "http",
+            "product": "Apache httpd",
+            "pattern": "^HTTP/[0-9.]+ [0-9]{3}.*\r\nServer: Apache(/([0-9.]+))?( \\(([^)\r\n]+)\\))?",
+            "version_group": 2,
+            "info_group": 4,
+            "ignore_case": true
+        },
+        {
+            "service": "http",
+            "product": "Microsoft IIS",
+            "pattern": "^HTTP/[0-9.]+ [0-9]{3}.*\r\nServer: Microsoft-IIS/([0-9.]+)",
+            "version_group": 1,
+            "ignore_case": true
+        },
+        {
+            "service": "http",
+            "product": "LiteSpeed",
+            "pattern": "^HTTP/[0-9.]+ [0-9]{3}.*\r\nServer: LiteSpeed",
+            "ignore_case": true
+        },
+        {
+            "service": "http",
+            "product": "lighttpd",
+            "pattern": "^HTTP/[0-9.]+ [0-9]{3}.*\r\nServer: lighttpd(/([0-9.]+))?",
+            "version_group": 2,
+            "ignore_case": true
+        },
+        {
+            "service": "http",
+            "product": "Caddy",
+            "pattern": "^HTTP/[0-9.]+ [0-9]{3}.*\r\nServer: Caddy",
+            "ignore_case": true
+        },
+        {
+            "service": "http",
+            "product": "Cloudflare",
+            "pattern": "^HTTP/[0-9.]+ [0-9]{3}.*\r\nServer: cloudflare",
+            "ignore_case": true
+        },
+        {
+            "service": "http",
+            "product": "Jetty",
+            "pattern": "^HTTP/[0-9.]+ [0-9]{3}.*\r\nServer: Jetty\\(([^)\r\n]+)\\)",
+            "version_group": 1,
+            "ignore_case": true
+        },
+        {
+            "service": "http",
+            "product": "gunicorn",
+            "pattern": "^HTTP/[0-9.]+ [0-9]{3}.*\r\nServer: gunicorn(/([0-9.]+))?",
+            "version_group": 2,
+            "ignore_case": true
+        },
+        {
+            "service": "http",
+            "product": "Werkzeug",
+            "pattern": "^HTTP/[0-9.]+ [0-9]{3}.*\r\nServer: Werkzeug/([0-9.]+)( Python/([0-9.]+))?",
+            "version_group": 1,
+            "info_group": 3,
+            "ignore_case": true
+        },
+        {
+            "service": "http",
+            "product": "Python http.server",
+            "pattern": "^HTTP/[0-9.]+ [0-9]{3}.*\r\nServer: SimpleHTTP/[0-9.]+ Python/([0-9.]+)",
+            "version_group": 1,
+            "ignore_case": true
+        },
+        {
+            "service": "http",
+            "product": "Apple AirPlay",
+            "pattern": "^HTTP/[0-9.]+ [0-9]{3}.*\r\nServer: AirTunes/([0-9.]+)",
+            "version_group": 1,
+            "ignore_case": true
+        },
+        {
+            "service": "http",
+            "pattern": "^HTTP/[0-9.]+ [0-9]{3}.*\r\nServer: ([^\r\n]+)",
+            "info_group": 1,
+            "ignore_case": true
+        },
+        {
+            "service": "http",
+            "pattern": "^HTTP/[0-9.]+ [0-9]{3}"
+        }
+    ]
+}
