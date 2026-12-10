@@ -8,7 +8,7 @@
 
 size_t sys_raise_fd_limit(size_t wanted)
 {
-    struct rlimit limit;
+    struct rlimit limit = {0};
     if (getrlimit(RLIMIT_NOFILE, &limit) != 0) {
         log_warn("getrlimit failed: %s", strerror(errno));
         return wanted; /* unknown limit: hope for the best */

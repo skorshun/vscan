@@ -19,8 +19,7 @@ static const struct addrinfo *pick_preferred_address(const struct addrinfo *list
 
 int target_resolve(const char *hostname, struct target *out)
 {
-    struct addrinfo hints;
-    memset(&hints, 0, sizeof(hints));
+    struct addrinfo hints = {0};
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
 

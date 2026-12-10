@@ -83,7 +83,7 @@ static void mark_task_finished(struct thread_pool *pool)
 static void *worker_main(void *arg)
 {
     struct thread_pool *pool = arg;
-    struct task *task;
+    struct task *task = NULL;
 
     while ((task = wait_for_task(pool)) != NULL) {
         task->fn(task->arg); /* runs without the lock: workers proceed in parallel */

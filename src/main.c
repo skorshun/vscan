@@ -34,9 +34,9 @@ static size_t choose_thread_count(size_t requested, size_t port_count)
 
 static int run_scan(const struct scan_config *config)
 {
-    struct port_list ports;
-    struct target target;
-    struct scan_results results;
+    struct port_list ports = {0};
+    struct target target = {0};
+    struct scan_results results = {0};
 
     if (port_list_parse(config->port_spec, &ports) != 0) {
         return -1;
@@ -75,7 +75,7 @@ static int run_scan(const struct scan_config *config)
 
 int main(int argc, char **argv)
 {
-    struct scan_config config;
+    struct scan_config config = {0};
 
     enum cli_result cli = cli_parse(argc, argv, &config);
     if (cli != CLI_CONTINUE) {

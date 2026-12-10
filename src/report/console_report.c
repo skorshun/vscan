@@ -74,7 +74,7 @@ static void print_table_header(bool show_banners)
 
 static void print_port_row(const struct port_result *item, bool show_banners)
 {
-    char port_label[16];
+    char port_label[16] = "";
     snprintf(port_label, sizeof(port_label), "%u/tcp", (unsigned)item->port);
     const char *state = port_state_to_string(item->state);
     const char *service = service_name(item->port);
@@ -130,7 +130,7 @@ static void print_summary(const size_t counts[PORT_STATE_COUNT], size_t total,
 void report_print_console(const struct target *target, const struct scan_results *results,
                           double elapsed_seconds)
 {
-    size_t counts[PORT_STATE_COUNT];
+    size_t counts[PORT_STATE_COUNT] = {0};
     count_states(results, counts);
 
     print_header(target);

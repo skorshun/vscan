@@ -38,7 +38,7 @@ static int connect_to_port(const struct target *target, uint16_t port, int timeo
     struct sockaddr_storage addr = target->addr;
     sockaddr_set_port(&addr, port);
 
-    enum connect_result result;
+    enum connect_result result = CONNECT_FAILED;
     int fd = tcp_connect_with_timeout(&addr, target->addr_len, timeout_ms, &result);
     *state = port_state_from_connect(result);
     return fd;

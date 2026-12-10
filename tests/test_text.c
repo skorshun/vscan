@@ -16,7 +16,7 @@ static int failures = 0;
 
 static void test_plain_text_is_unchanged(void)
 {
-    char out[64];
+    char out[64] = "";
     const char *in = "SSH-2.0-OpenSSH_9.6";
     CHECK(text_escape(in, strlen(in), out, sizeof(out)) == strlen(in));
     CHECK(strcmp(out, in) == 0);
@@ -24,7 +24,7 @@ static void test_plain_text_is_unchanged(void)
 
 static void test_control_characters_are_escaped(void)
 {
-    char out[64];
+    char out[64] = "";
     const char *in = "220 ok\r\n\tend\\";
     text_escape(in, strlen(in), out, sizeof(out));
     CHECK(strcmp(out, "220 ok\\r\\n\\tend\\\\") == 0);
@@ -32,7 +32,7 @@ static void test_control_characters_are_escaped(void)
 
 static void test_binary_bytes_are_hex_escaped(void)
 {
-    char out[64];
+    char out[64] = "";
     const char in[] = { 'J', '\0', '\x1b', '[', '\xff' };
     CHECK(text_escape(in, sizeof(in), out, sizeof(out)) == sizeof(in));
     CHECK(strcmp(out, "J\\x00\\x1b[\\xff") == 0);
@@ -40,7 +40,7 @@ static void test_binary_bytes_are_hex_escaped(void)
 
 static void test_truncation_keeps_sequences_whole(void)
 {
-    char out[6]; /* room for 5 characters */
+    char out[6] = ""; /* room for 5 characters */
     const char in[] = { 'a', 'b', '\x01', 'c' };
     size_t consumed = text_escape(in, sizeof(in), out, sizeof(out));
     CHECK(consumed == 2); /* "\x01" (4 chars) does not fit after "ab" */
