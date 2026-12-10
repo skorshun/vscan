@@ -3,8 +3,9 @@ build/
 *.o
 *.d
 
-# Personal notes (not for the repository)
+# Personal files (not for the repository)
 docs/NOTES_RU.md
+CLAUDE.local.md
 
 # OS / editor junk
 .DS_Store
