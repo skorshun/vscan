@@ -1,10 +1,10 @@
 #include "net/socket_io.h"
 
-#include "util/time_utils.h"
-
 #include <errno.h>
 #include <stdbool.h>
 #include <sys/socket.h>
+
+#include "util/time_utils.h"
 
 /* Milliseconds left until `deadline` (seconds, monotonic), never negative. */
 static int remaining_ms(double deadline)
@@ -22,7 +22,7 @@ static bool is_transient_error(int err)
 int socket_wait(int fd, short events, int timeout_ms)
 {
     struct pollfd pfd = { .fd = fd, .events = events };
-    int rc;
+    int rc = 0;
 
     do {
         rc = poll(&pfd, 1, timeout_ms);

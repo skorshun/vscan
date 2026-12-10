@@ -7,7 +7,8 @@ OBJ_DIR   := $(BUILD_DIR)/obj
 TARGET    := $(BUILD_DIR)/vscan
 
 CPPFLAGS  := -I$(SRC_DIR) -D_POSIX_C_SOURCE=200809L -MMD -MP
-CFLAGS    := -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -O2 -g -pthread
+CFLAGS    := -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Werror \
+             -O2 -g -pthread
 LDFLAGS   :=
 LDLIBS    := -pthread
 

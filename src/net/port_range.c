@@ -1,11 +1,11 @@
 #include "net/port_range.h"
 
-#include "util/log.h"
-
 #include <errno.h>
 #include <stdbool.h>
 #include <stdlib.h>
 #include <string.h>
+
+#include "util/log.h"
 
 #define MIN_PORT 1
 #define MAX_PORT 65535

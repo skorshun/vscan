@@ -1,14 +1,14 @@
 #include "util/sys_limits.h"
 
-#include "util/log.h"
-
 #include <errno.h>
 #include <string.h>
 #include <sys/resource.h>
 
+#include "util/log.h"
+
 size_t sys_raise_fd_limit(size_t wanted)
 {
-    struct rlimit limit;
+    struct rlimit limit = {0};
     if (getrlimit(RLIMIT_NOFILE, &limit) != 0) {
         log_warn("getrlimit failed: %s", strerror(errno));
         return wanted; /* unknown limit: hope for the best */

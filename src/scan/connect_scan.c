@@ -1,12 +1,12 @@
 #include "scan/connect_scan.h"
 
+#include <stdlib.h>
+#include <unistd.h>
+
 #include "core/thread_pool.h"
 #include "net/socket_utils.h"
 #include "service/banner.h"
 #include "util/log.h"
-
-#include <stdlib.h>
-#include <unistd.h>
 
 /* Everything a worker needs to scan one port. */
 struct port_task {
@@ -38,7 +38,7 @@ static int connect_to_port(const struct target *target, uint16_t port, int timeo
     struct sockaddr_storage addr = target->addr;
     sockaddr_set_port(&addr, port);
 
-    enum connect_result result;
+    enum connect_result result = CONNECT_FAILED;
     int fd = tcp_connect_with_timeout(&addr, target->addr_len, timeout_ms, &result);
     *state = port_state_from_connect(result);
     return fd;

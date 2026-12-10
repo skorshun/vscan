@@ -1,8 +1,5 @@
 #include "net/socket_utils.h"
 
-#include "net/socket_io.h"
-#include "util/log.h"
-
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -10,6 +7,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
+
+#include "net/socket_io.h"
+#include "util/log.h"
 
 #define ERROR_TEXT_MAX 128
 
@@ -75,7 +75,7 @@ static int wait_for_connect(int fd, int timeout_ms)
 int tcp_connect_with_timeout(const struct sockaddr_storage *addr, socklen_t addr_len,
                              int timeout_ms, enum connect_result *result)
 {
-    char errbuf[ERROR_TEXT_MAX];
+    char errbuf[ERROR_TEXT_MAX] = "";
 
     int fd = socket(addr->ss_family, SOCK_STREAM, 0);
     if (fd < 0) {

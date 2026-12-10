@@ -1,8 +1,8 @@
 #include "service/banner.h"
 
-#include "net/socket_io.h"
-
 #include <string.h>
+
+#include "net/socket_io.h"
 
 /* After the first bytes arrive, stop reading once the service is quiet this long. */
 #define BANNER_IDLE_MS 200

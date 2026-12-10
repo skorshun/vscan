@@ -1,8 +1,8 @@
-#include "net/port_range.h"
-#include "util/log.h"
-
 #include <stdio.h>
 #include <stdlib.h>
+
+#include "net/port_range.h"
+#include "util/log.h"
 
 static int failures = 0;
 
@@ -16,7 +16,7 @@ static int failures = 0;
 
 static void test_single_port(void)
 {
-    struct port_list list;
+    struct port_list list = {0};
     CHECK(port_list_parse("80", &list) == 0);
     CHECK(list.count == 1);
     CHECK(list.count == 1 && list.ports[0] == 80);
@@ -25,7 +25,7 @@ static void test_single_port(void)
 
 static void test_range(void)
 {
-    struct port_list list;
+    struct port_list list = {0};
     CHECK(port_list_parse("20-25", &list) == 0);
     CHECK(list.count == 6);
     CHECK(list.count == 6 && list.ports[0] == 20 && list.ports[5] == 25);
@@ -34,7 +34,7 @@ static void test_range(void)
 
 static void test_mixed_sorted_and_unique(void)
 {
-    struct port_list list;
+    struct port_list list = {0};
     CHECK(port_list_parse("443,80,79-81,80", &list) == 0);
     CHECK(list.count == 4);
     if (list.count == 4) {
@@ -48,7 +48,7 @@ static void test_mixed_sorted_and_unique(void)
 
 static void test_full_range(void)
 {
-    struct port_list list;
+    struct port_list list = {0};
     CHECK(port_list_parse("1-65535", &list) == 0);
     CHECK(list.count == 65535);
     port_list_free(&list);
@@ -59,7 +59,7 @@ static void test_invalid_specs(void)
     const char *invalid[] = { "", "0", "65536", "abc", "10-5", "80-", "-80", "1-2-3", "22,x" };
 
     for (size_t i = 0; i < sizeof(invalid) / sizeof(invalid[0]); i++) {
-        struct port_list list;
+        struct port_list list = {0};
         int rc = port_list_parse(invalid[i], &list);
         if (rc == 0) {
             fprintf(stderr, "FAIL: '%s' should be rejected\n", invalid[i]);

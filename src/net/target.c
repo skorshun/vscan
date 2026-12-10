@@ -1,11 +1,11 @@
 #include "net/target.h"
 
-#include "net/socket_utils.h"
-#include "util/log.h"
-
 #include <netdb.h>
 #include <stdio.h>
 #include <string.h>
+
+#include "net/socket_utils.h"
+#include "util/log.h"
 
 static const struct addrinfo *pick_preferred_address(const struct addrinfo *list)
 {
@@ -19,8 +19,7 @@ static const struct addrinfo *pick_preferred_address(const struct addrinfo *list
 
 int target_resolve(const char *hostname, struct target *out)
 {
-    struct addrinfo hints;
-    memset(&hints, 0, sizeof(hints));
+    struct addrinfo hints = {0};
     hints.ai_family = AF_UNSPEC;
     hints.ai_socktype = SOCK_STREAM;
 

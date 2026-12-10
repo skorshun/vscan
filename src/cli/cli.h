@@ -14,7 +14,10 @@
 #define MAX_THREADS               2000
 #define DEFAULT_BANNER_TIMEOUT_MS 1000
 
-/* Everything the user configured on the command line. */
+/*
+ * Everything the user configured on the command line.
+ * String fields point into argv (or to string literals) and are not owned.
+ */
 struct scan_config {
     const char *target;
     const char *port_spec;

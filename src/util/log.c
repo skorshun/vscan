@@ -20,7 +20,7 @@ static void log_write(enum log_level level, const char *prefix, const char *fmt,
 
     /* Format first, then print with a single call so that lines from
      * different threads do not get mixed together. */
-    char message[LOG_MESSAGE_MAX];
+    char message[LOG_MESSAGE_MAX] = "";
     vsnprintf(message, sizeof(message), fmt, args);
     fprintf(stderr, "%s%s\n", prefix, message);
 }

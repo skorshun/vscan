@@ -1,8 +1,8 @@
 #include "scan/scan_result.h"
 
-#include "util/log.h"
-
 #include <stdlib.h>
+
+#include "util/log.h"
 
 int scan_results_init(struct scan_results *results, size_t count)
 {

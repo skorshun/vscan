@@ -1,3 +1,6 @@
+#include <signal.h>
+#include <stdlib.h>
+
 #include "cli/cli.h"
 #include "net/port_range.h"
 #include "net/target.h"
@@ -7,9 +10,6 @@
 #include "util/log.h"
 #include "util/sys_limits.h"
 #include "util/time_utils.h"
-
-#include <signal.h>
-#include <stdlib.h>
 
 /* File descriptors kept free for stdin/stdout/stderr, DNS lookups, etc. */
 #define FD_RESERVE 16
@@ -34,9 +34,9 @@ static size_t choose_thread_count(size_t requested, size_t port_count)
 
 static int run_scan(const struct scan_config *config)
 {
-    struct port_list ports;
-    struct target target;
-    struct scan_results results;
+    struct port_list ports = {0};
+    struct target target = {0};
+    struct scan_results results = {0};
 
     if (port_list_parse(config->port_spec, &ports) != 0) {
         return -1;
@@ -75,7 +75,7 @@ static int run_scan(const struct scan_config *config)
 
 int main(int argc, char **argv)
 {
-    struct scan_config config;
+    struct scan_config config = {0};
 
     enum cli_result cli = cli_parse(argc, argv, &config);
     if (cli != CLI_CONTINUE) {

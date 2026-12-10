@@ -46,7 +46,7 @@ size_t text_escape(const char *data, size_t length, char *out, size_t out_size)
     size_t consumed = 0;
 
     for (; consumed < length; consumed++) {
-        char seq[ESCAPE_MAX];
+        char seq[ESCAPE_MAX] = "";
         size_t n = escape_byte((unsigned char)data[consumed], seq);
 
         if (written + n >= out_size) {
