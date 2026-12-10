@@ -18,6 +18,9 @@ int scan_results_init(struct scan_results *results, size_t count)
 
 void scan_results_free(struct scan_results *results)
 {
+    for (size_t i = 0; i < results->count; i++) {
+        free(results->items[i].banner);
+    }
     free(results->items);
     results->items = NULL;
     results->count = 0;

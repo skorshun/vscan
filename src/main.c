@@ -8,6 +8,7 @@
 #include "util/sys_limits.h"
 #include "util/time_utils.h"
 
+#include <signal.h>
 #include <stdlib.h>
 
 /* File descriptors kept free for stdin/stdout/stderr, DNS lookups, etc. */
@@ -77,6 +78,10 @@ int main(int argc, char **argv)
     }
 
     log_set_level(config.verbosity > 0 ? LOG_LEVEL_DEBUG : LOG_LEVEL_INFO);
+
+    /* Writing to a socket the peer has closed raises SIGPIPE, which kills
+     * the process by default. Ignore it: send() then fails with EPIPE. */
+    signal(SIGPIPE, SIG_IGN);
 
     return run_scan(&config) == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
 }

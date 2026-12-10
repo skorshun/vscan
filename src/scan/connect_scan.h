@@ -5,15 +5,19 @@
 #include "net/target.h"
 #include "scan/scan_result.h"
 
+#include <stdbool.h>
 #include <stddef.h>
 
 struct scan_options {
-    int timeout_ms;      /* per-port connect timeout */
-    size_t thread_count; /* number of ports probed in parallel */
+    int timeout_ms;        /* per-port connect timeout */
+    size_t thread_count;   /* number of ports probed in parallel */
+    bool grab_banners;     /* read what open ports send */
+    int banner_timeout_ms; /* how long to wait for each banner probe */
 };
 
 /*
- * TCP connect scan: tries a full TCP handshake with every port, in parallel.
+ * TCP connect scan: tries a full TCP handshake with every port, in parallel,
+ * and optionally reads banners from open ports.
  * Needs no special privileges. `results` must have room for ports->count items.
  * Returns 0 on success, -1 if the scan could not run.
  */

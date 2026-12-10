@@ -12,9 +12,12 @@ enum port_state {
     PORT_STATE_COUNT /* number of states, keep it last */
 };
 
+struct banner; /* defined in service/banner.h; only a pointer is stored here */
+
 struct port_result {
     uint16_t port;
     enum port_state state;
+    struct banner *banner; /* NULL unless the port is open and answered */
 };
 
 /* One entry per scanned port, in the same order as the port list. */
