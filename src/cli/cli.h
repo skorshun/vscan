@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 
-#define VSCAN_VERSION "0.3.0"
+#define VSCAN_VERSION "0.4.0"
 
 #define DEFAULT_PORT_SPEC         "1-1024"
 #define DEFAULT_TIMEOUT_MS        500
