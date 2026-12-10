@@ -1,0 +1,12 @@
+{
+    "version": 1,
+    "probes": [
+        {
+            "name": "null"
+        },
+        {
+            "name": "http",
+            "payload": "HEAD / HTTP/1.0\r\nUser-Agent: vscan\r\n\r\n"
+        }
+    ]
+}

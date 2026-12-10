@@ -1,0 +1,6 @@
+{
+    "version": 1,
+    "probes": [
+        { "name": "http", "payload": 42 }
+    ]
+}
