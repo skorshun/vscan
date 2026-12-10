@@ -1,12 +1,12 @@
 #include "net/socket_utils.h"
 
+#include "net/socket_io.h"
 #include "util/log.h"
 
 #include <arpa/inet.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <netinet/in.h>
-#include <poll.h>
 #include <stdio.h>
 #include <string.h>
 #include <unistd.h>
@@ -54,17 +54,11 @@ static enum connect_result classify_connect_error(int err)
  */
 static int wait_for_connect(int fd, int timeout_ms)
 {
-    struct pollfd pfd = { .fd = fd, .events = POLLOUT };
-    int rc;
-
-    do {
-        rc = poll(&pfd, 1, timeout_ms);
-    } while (rc < 0 && errno == EINTR);
-
-    if (rc < 0) {
+    int ready = socket_wait(fd, POLLOUT, timeout_ms);
+    if (ready < 0) {
         return errno;
     }
-    if (rc == 0) {
+    if (ready == 0) {
         return ETIMEDOUT;
     }
 

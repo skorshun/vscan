@@ -1,15 +1,18 @@
 #ifndef VSCAN_CLI_CLI_H
 #define VSCAN_CLI_CLI_H
 
-#define VSCAN_VERSION "0.2.0"
+#include <stdbool.h>
 
-#define DEFAULT_PORT_SPEC  "1-1024"
-#define DEFAULT_TIMEOUT_MS 500
-#define MIN_TIMEOUT_MS     1
-#define MAX_TIMEOUT_MS     60000
-#define DEFAULT_THREADS    100
-#define MIN_THREADS        1
-#define MAX_THREADS        2000
+#define VSCAN_VERSION "0.3.0"
+
+#define DEFAULT_PORT_SPEC         "1-1024"
+#define DEFAULT_TIMEOUT_MS        500
+#define MIN_TIMEOUT_MS            1
+#define MAX_TIMEOUT_MS            60000
+#define DEFAULT_THREADS           100
+#define MIN_THREADS               1
+#define MAX_THREADS               2000
+#define DEFAULT_BANNER_TIMEOUT_MS 1000
 
 /* Everything the user configured on the command line. */
 struct scan_config {
@@ -17,6 +20,8 @@ struct scan_config {
     const char *port_spec;
     int timeout_ms;
     int thread_count;
+    bool grab_banners;
+    int banner_timeout_ms;
     int verbosity;
 };
 

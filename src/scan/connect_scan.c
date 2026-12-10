@@ -2,6 +2,7 @@
 
 #include "core/thread_pool.h"
 #include "net/socket_utils.h"
+#include "service/banner.h"
 #include "util/log.h"
 
 #include <stdlib.h>
@@ -10,8 +11,8 @@
 /* Everything a worker needs to scan one port. */
 struct port_task {
     const struct target *target;
-    int timeout_ms;
-    struct port_result *result; /* each task owns exactly one result slot */
+    const struct scan_options *options; /* shared, read-only */
+    struct port_result *result;         /* each task owns exactly one result slot */
 };
 
 static enum port_state port_state_from_connect(enum connect_result result)
@@ -30,39 +31,70 @@ static enum port_state port_state_from_connect(enum connect_result result)
     }
 }
 
-static enum port_state probe_port(const struct target *target, uint16_t port, int timeout_ms)
+/* Returns a connected socket if the port is open, -1 otherwise. */
+static int connect_to_port(const struct target *target, uint16_t port, int timeout_ms,
+                           enum port_state *state)
 {
     struct sockaddr_storage addr = target->addr;
     sockaddr_set_port(&addr, port);
 
     enum connect_result result;
     int fd = tcp_connect_with_timeout(&addr, target->addr_len, timeout_ms, &result);
-    if (fd >= 0) {
-        close(fd);
+    *state = port_state_from_connect(result);
+    return fd;
+}
+
+/* Returns a heap-allocated banner, or NULL if the service sent nothing. */
+static struct banner *read_banner(int fd, uint16_t port, int timeout_ms)
+{
+    struct banner *banner = malloc(sizeof(*banner));
+    if (banner == NULL) {
+        log_warn("out of memory while reading banner of port %u", (unsigned)port);
+        return NULL;
     }
-    return port_state_from_connect(result);
+
+    if (banner_grab(fd, timeout_ms, banner) != 0) {
+        log_debug("port %u: no banner", (unsigned)port);
+        free(banner);
+        return NULL;
+    }
+
+    log_debug("port %u: %zu byte(s) via '%s' probe", (unsigned)port, banner->length,
+              banner->probe);
+    return banner;
 }
 
 /* Runs in a worker thread. Writes only to its own result slot, so no locking is needed. */
 static void scan_port_task(void *arg)
 {
     struct port_task *task = arg;
+    const struct scan_options *options = task->options;
     struct port_result *result = task->result;
 
-    result->state = probe_port(task->target, result->port, task->timeout_ms);
+    int fd = connect_to_port(task->target, result->port, options->timeout_ms, &result->state);
     log_debug("port %u: %s", (unsigned)result->port, port_state_to_string(result->state));
+
+    if (fd < 0) {
+        return;
+    }
+    if (options->grab_banners) {
+        result->banner = read_banner(fd, result->port, options->banner_timeout_ms);
+    }
+    close(fd);
 }
 
 /* Fills result slots and task descriptions before any thread touches them. */
 static void prepare_tasks(const struct target *target, const struct port_list *ports,
-                          int timeout_ms, struct scan_results *results, struct port_task *tasks)
+                          const struct scan_options *options, struct scan_results *results,
+                          struct port_task *tasks)
 {
     for (size_t i = 0; i < ports->count; i++) {
         results->items[i].port = ports->ports[i];
         results->items[i].state = PORT_ERROR; /* stays so if the task never runs */
+        results->items[i].banner = NULL;
 
         tasks[i].target = target;
-        tasks[i].timeout_ms = timeout_ms;
+        tasks[i].options = options;
         tasks[i].result = &results->items[i];
     }
 }
@@ -75,7 +107,7 @@ int connect_scan_run(const struct target *target, const struct port_list *ports,
         log_error("out of memory");
         return -1;
     }
-    prepare_tasks(target, ports, options->timeout_ms, results, tasks);
+    prepare_tasks(target, ports, options, results, tasks);
 
     int status = -1;
     struct thread_pool *pool = thread_pool_create(options->thread_count);
