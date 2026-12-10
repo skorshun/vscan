@@ -63,6 +63,18 @@ static void test_first_line_length(void)
     CHECK(text_first_line_length("", 0) == 0);
 }
 
+static void test_looks_binary(void)
+{
+    const char mysql_greeting[] = { 0x5b, 0x00, 0x00, 0x00, 0x0a, '1', '1', '.', '4' };
+
+    CHECK(!text_looks_binary("SSH-2.0-OpenSSH_9.6\r\n", 21));
+    CHECK(!text_looks_binary("220 ok\tready\n", 13));
+    CHECK(!text_looks_binary("\xd0\x9f\xd1\x80\xd0\xb8", 6)); /* UTF-8 text */
+    CHECK(text_looks_binary(mysql_greeting, sizeof(mysql_greeting)));
+    CHECK(text_looks_binary("ESC\x1b[31m", 8));
+    CHECK(!text_looks_binary("", 0));
+}
+
 int main(void)
 {
     test_plain_text_is_unchanged();
@@ -71,6 +83,7 @@ int main(void)
     test_truncation_keeps_sequences_whole();
     test_tiny_buffers();
     test_first_line_length();
+    test_looks_binary();
 
     if (failures > 0) {
         printf("text tests: %d failure(s)\n", failures);

@@ -69,3 +69,17 @@ size_t text_first_line_length(const char *data, size_t length)
     }
     return length;
 }
+
+bool text_looks_binary(const char *data, size_t length)
+{
+    for (size_t i = 0; i < length; i++) {
+        unsigned char c = (unsigned char)data[i];
+        bool is_control = c < 0x20 || c == 0x7f;
+        bool is_whitespace = c == '\r' || c == '\n' || c == '\t';
+
+        if (is_control && !is_whitespace) {
+            return true;
+        }
+    }
+    return false;
+}

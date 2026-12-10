@@ -38,13 +38,22 @@ static bool has_any_banner(const struct scan_results *results)
     return false;
 }
 
-/* First line of the banner, escaped and cut to fit into `size` bytes. */
+/* How many bytes of the banner to preview: the first line of a text banner,
+ * everything for a binary one (0x0a there is data, not a line break). */
+static size_t preview_length(const struct banner *banner)
+{
+    if (text_looks_binary(banner->data, banner->length)) {
+        return banner->length;
+    }
+
+    size_t line = text_first_line_length(banner->data, banner->length);
+    return line > 0 ? line : banner->length;
+}
+
+/* Start of the banner, escaped and cut to fit into `size` bytes. */
 static void format_banner_preview(const struct banner *banner, char *out, size_t size)
 {
-    size_t line = text_first_line_length(banner->data, banner->length);
-    if (line == 0) {
-        line = banner->length; /* banner starts with a newline: show it all */
-    }
+    size_t line = preview_length(banner);
 
     size_t room = size - strlen(ELLIPSIS); /* reserve space for "..." */
     size_t consumed = text_escape(banner->data, line, out, room);
