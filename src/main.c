@@ -1,4 +1,5 @@
 #include <signal.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 #include "cli/cli.h"
@@ -17,8 +18,9 @@
 /* File descriptors kept free for stdin/stdout/stderr, DNS lookups, etc. */
 #define FD_RESERVE 16
 
-#define PROBES_FILE   "data/probes.json"
-#define SERVICES_FILE "data/services.json"
+#define PROBES_FILE   "probes.json"
+#define SERVICES_FILE "services.json"
+#define DATA_PATH_MAX 4096
 
 /* Data files needed for banner grabbing and service identification. */
 struct data_files {
@@ -44,11 +46,29 @@ static size_t choose_thread_count(size_t requested, size_t port_count)
     return threads;
 }
 
-/* On failure the caller still releases `data` with data_files_free(). */
-static int data_files_load(struct data_files *data)
+/* Joins `dir` and `file` into `out`. Returns -1 if the path is too long. */
+static int build_data_path(const char *dir, const char *file, char *out, size_t size)
 {
-    if (probe_list_load(PROBES_FILE, &data->probes) != 0 ||
-        fingerprint_db_load(SERVICES_FILE, &data->fingerprints) != 0) {
+    int length = snprintf(out, size, "%s/%s", dir, file);
+    if (length < 0 || (size_t)length >= size) {
+        log_error("data path too long: '%s/%s'", dir, file);
+        return -1;
+    }
+    return 0;
+}
+
+/* On failure the caller still releases `data` with data_files_free(). */
+static int data_files_load(const char *dir, struct data_files *data)
+{
+    char probes_path[DATA_PATH_MAX] = "";
+    char services_path[DATA_PATH_MAX] = "";
+
+    if (build_data_path(dir, PROBES_FILE, probes_path, sizeof(probes_path)) != 0 ||
+        build_data_path(dir, SERVICES_FILE, services_path, sizeof(services_path)) != 0) {
+        return -1;
+    }
+    if (probe_list_load(probes_path, &data->probes) != 0 ||
+        fingerprint_db_load(services_path, &data->fingerprints) != 0) {
         return -1;
     }
     log_debug("loaded %zu probe(s) and %zu fingerprint(s)", data->probes.count,
@@ -112,7 +132,7 @@ static int run_scan(const struct scan_config *config)
     if (port_list_parse(config->port_spec, &ports) != 0) {
         goto cleanup;
     }
-    if (config->grab_banners && data_files_load(&data) != 0) {
+    if (config->grab_banners && data_files_load(config->data_dir, &data) != 0) {
         goto cleanup;
     }
     if (target_resolve(config->target, &target) != 0 ||

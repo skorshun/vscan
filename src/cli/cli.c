@@ -10,7 +10,8 @@
 /* Long-only options get codes outside the character range so they cannot
  * clash with short options. */
 enum {
-    OPT_BANNER_TIMEOUT = 256
+    OPT_BANNER_TIMEOUT = 256,
+    OPT_DATA_DIR
 };
 
 static const struct option long_options[] = {
@@ -19,6 +20,7 @@ static const struct option long_options[] = {
     { "threads",        required_argument, NULL, 'j' },
     { "banners",        no_argument,       NULL, 'b' },
     { "banner-timeout", required_argument, NULL, OPT_BANNER_TIMEOUT },
+    { "data-dir",       required_argument, NULL, OPT_DATA_DIR },
     { "verbose",        no_argument,       NULL, 'v' },
     { "help",           no_argument,       NULL, 'h' },
     { "version",        no_argument,       NULL, 'V' },
@@ -45,12 +47,14 @@ void cli_print_usage(const char *program_name)
            "      --banner-timeout <ms>\n"
            "                        wait per banner probe, used with -b\n"
            "                        (default: %d, range: %d-%d)\n"
+           "      --data-dir <dir>  directory with probes.json and services.json,\n"
+           "                        used with -b (default: %s)\n"
            "  -v, --verbose         print debug output\n"
            "  -h, --help            show this help and exit\n"
            "  -V, --version         show version and exit\n",
            program_name, DEFAULT_PORT_SPEC, DEFAULT_TIMEOUT_MS, MIN_TIMEOUT_MS,
            MAX_TIMEOUT_MS, DEFAULT_THREADS, MIN_THREADS, MAX_THREADS,
-           DEFAULT_BANNER_TIMEOUT_MS, MIN_TIMEOUT_MS, MAX_TIMEOUT_MS);
+           DEFAULT_BANNER_TIMEOUT_MS, MIN_TIMEOUT_MS, MAX_TIMEOUT_MS, DEFAULT_DATA_DIR);
 }
 
 static void set_defaults(struct scan_config *config)
@@ -61,6 +65,7 @@ static void set_defaults(struct scan_config *config)
     config->thread_count = DEFAULT_THREADS;
     config->grab_banners = false;
     config->banner_timeout_ms = DEFAULT_BANNER_TIMEOUT_MS;
+    config->data_dir = DEFAULT_DATA_DIR;
     config->verbosity = 0;
 }
 
@@ -115,6 +120,9 @@ static enum cli_result handle_option(int opt, const char *program_name,
                              &config->banner_timeout_ms) != 0) {
             return CLI_EXIT_ERROR;
         }
+        return CLI_CONTINUE;
+    case OPT_DATA_DIR:
+        config->data_dir = optarg;
         return CLI_CONTINUE;
     case 'v':
         config->verbosity++;

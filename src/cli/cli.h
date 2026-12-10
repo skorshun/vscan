@@ -13,6 +13,7 @@
 #define MIN_THREADS               1
 #define MAX_THREADS               2000
 #define DEFAULT_BANNER_TIMEOUT_MS 1000
+#define DEFAULT_DATA_DIR          "data"
 
 /*
  * Everything the user configured on the command line.
@@ -25,6 +26,7 @@ struct scan_config {
     int thread_count;
     bool grab_banners;
     int banner_timeout_ms;
+    const char *data_dir;
     int verbosity;
 };
 
