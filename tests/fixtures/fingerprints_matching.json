@@ -1,0 +1,16 @@
+{
+    "version": 1,
+    "fingerprints": [
+        {
+            "service": "mysql",
+            "product": "MySQL",
+            "pattern": "^.{4}\n([0-9]+\\.[0-9]+\\.[0-9]+)\u0001",
+            "version_group": 1
+        },
+        {
+            "service": "test",
+            "pattern": "^LONG (.*)",
+            "version_group": 1
+        }
+    ]
+}

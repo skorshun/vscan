@@ -10,11 +10,13 @@ raw packets and OS detection.
 > Good targets for experiments: `localhost`, your own VMs/containers and
 > `scanme.nmap.org` (the Nmap project allows scanning it).
 
-## Current features (v0.3.0)
+## Current features (v0.4.0)
 
 - TCP connect scan of a single host (no root privileges required)
 - Multithreaded scanning with a built-in thread pool (`-j`)
 - Banner grabbing from open ports (`-b`), safe for any binary data
+- Service and version identification from banners, driven by JSON fingerprint
+  databases (`data/`) and POSIX regular expressions
 - Hostnames, IPv4 and IPv6 addresses
 - Flexible port lists: `22`, `1-1024`, `22,80,443,8000-8100`
 - Per-port connect timeout
@@ -64,6 +66,7 @@ to both IPv4 and IPv6, IPv4 is used.
 | `-j`, `--threads` | `<n>` | `100` | Number of ports probed in parallel (1–2000) |
 | `-b`, `--banners` | — | off | Read banners from open ports (see below) |
 | `--banner-timeout` | `<ms>` | `1000` | How long each banner probe waits for an answer (1–60000), used with `-b` |
+| `--data-dir` | `<dir>` | `data` | Directory with `probes.json` and `services.json`, used with `-b` |
 | `-v`, `--verbose` | — | off | Print debug output (state of every port) to stderr |
 | `-h`, `--help` | — | — | Show help and exit |
 | `-V`, `--version` | — | — | Show version and exit |
@@ -95,8 +98,11 @@ build/vscan -p 1-65535 -T 200 -j 500 192.168.1.10
 # Gentle scan: one port at a time
 build/vscan -j 1 -p 1-100 192.168.1.10
 
-# Read banners, give slow services 3 seconds per probe
+# Identify services, give slow services 3 seconds per probe
 build/vscan -b --banner-timeout 3000 -p 21,22,25,80 192.168.1.10
+
+# Run from another directory
+/path/to/vscan -b --data-dir /path/to/vscan/data -p 22,80 192.168.1.10
 
 # Debug output
 build/vscan -v -p 20-25 127.0.0.1
@@ -127,10 +133,13 @@ Diagnostic messages (`[*]`, `[ERROR]`, `[DEBUG]`) go to **stderr**, the report g
 | `filtered` | No answer within the timeout or the host/network is unreachable — usually a firewall |
 | `error` | A local error (e.g. too many open files) |
 
-### Banner grabbing
+### Banner grabbing and service identification
 
-With `-b`, vscan keeps the connection to every open port and tries to make the
-service say something. Probes are sent one after another on the same connection:
+With `-b`, vscan keeps the connection to every open port, makes the service say
+something and identifies it from the answer.
+
+**Probes** (`data/probes.json`) are tried one after another on the same
+connection until one gets an answer:
 
 | Probe | Sends | Works for |
 |-------|-------|-----------|
@@ -138,21 +147,33 @@ service say something. Probes are sent one after another on the same connection:
 | `http` | `HEAD / HTTP/1.0` | client-first protocols: HTTP and anything that replies to unknown input |
 
 Each probe waits up to `--banner-timeout`, so a silent open port costs about
-twice that. Banners are untrusted data: control characters and binary bytes are
-shown as escapes (`\r`, `\n`, `\x1b`...), so a malicious service cannot mess with
-your terminal. The report shows the first line of text banners and the beginning
-of binary ones, cut to 60 characters.
+twice that.
+
+**Fingerprints** (`data/services.json`) turn the banner into a service, a
+product, a version and extra details:
 
 ```
-PORT         STATE      SERVICE          BANNER
-2222/tcp     open       rockwell-csp2    SSH-2.0-OpenSSH_10.3
-8080/tcp     open       http-alt         HTTP/1.1 200 OK
-13306/tcp    open       unknown          [\x00\x00\x00\n11.8.10-MariaDB-ubu2404\x00\x04\x00\x00...
-16379/tcp    open       unknown          -ERR unknown command 'HEAD', with args beginning with: '/...
+PORT         STATE      SERVICE          VERSION
+1025/tcp     open       smtp             Mailpit
+2121/tcp     open       ftp
+2222/tcp     open       ssh              OpenSSH 10.3
+8080/tcp     open       http             nginx 1.27.5
+8081/tcp     open       http             Apache httpd 2.4.72 (Unix)
+13306/tcp    open       mysql            MariaDB 11.8.10 (ubu2404)
+16379/tcp    open       redis            Redis
+
+Unrecognized banners:
+  8554/tcp     \x00\x00\x18\x04\x00\x00\x00\x00\x00\x00\x04\x00@\x00\x00...
 ```
 
-Banner grabbing sends data to the services, so it is more visible to the target
-than a plain port scan; that is why it is off by default.
+`SERVICE` is the identified service, or the port's usual service from
+`/etc/services` when nothing was recognized. Banners that no fingerprint matches
+are listed below the table: they are a good starting point for new rules.
+
+Banners are untrusted data: control characters and binary bytes are shown as
+escapes (`\r`, `\n`, `\x1b`...), so a malicious service cannot mess with your
+terminal. Banner grabbing sends data to the services, so it is more visible to
+the target than a plain port scan; that is why it is off by default.
 
 ### Performance and threads
 
@@ -180,6 +201,77 @@ docker compose -f lab/docker-compose.yml up -d
 build/vscan -b -p 1025,2121,2222,8025,8080,8081,13306,16379 localhost
 ```
 
+## Data files
+
+Both files are JSON objects with `"version": 1`. They are validated when loaded:
+an invalid file stops the scan with an error that names the file and the entry.
+
+### `probes.json`
+
+```json
+{
+    "version": 1,
+    "probes": [
+        { "name": "null" },
+        { "name": "http", "payload": "HEAD / HTTP/1.0\r\nUser-Agent: vscan\r\n\r\n" }
+    ]
+}
+```
+
+| Field | Required | Meaning |
+|-------|----------|---------|
+| `name` | yes | unique name, 1–31 characters; fingerprints can refer to it |
+| `payload` | no | text to send; without it the probe only listens |
+
+### `services.json`
+
+```json
+{
+    "version": 1,
+    "fingerprints": [
+        {
+            "service": "ssh",
+            "product": "OpenSSH",
+            "pattern": "^SSH-[0-9.]+-OpenSSH_([A-Za-z0-9.]+)( ([^\r\n]+))?",
+            "version_group": 1,
+            "info_group": 3
+        }
+    ]
+}
+```
+
+| Field | Required | Meaning |
+|-------|----------|---------|
+| `service` | yes | protocol name shown in the `SERVICE` column |
+| `pattern` | yes | POSIX extended regular expression matched against the banner |
+| `product` | no | product name, e.g. `nginx` |
+| `version_group` | no | number of the capture group holding the version (0–9, default 0 = none) |
+| `info_group` | no | number of the capture group with extra details, shown in parentheses |
+| `ignore_case` | no | `true` for case-insensitive matching (default `false`) |
+| `probe` | no | only match answers to this probe |
+
+Writing patterns:
+
+- **The first matching rule wins.** Put specific products before generic
+  protocol fallbacks.
+- Patterns are POSIX ERE, not PCRE: there is no `\d`, `\w` or `\s`. Use
+  `[0-9]`, `[A-Za-z0-9_]`, `[ \t]`.
+- Backslashes must be doubled in JSON: the regex `\(` is written `"\\("`.
+- `"\r"` and `"\n"` in JSON are real CR and LF characters, so `[^\r\n]+` means
+  "up to the end of the line". Without a line anchor, `.` also matches newlines.
+- Patterns see every NUL byte of a banner as the character `"\u0001"`, so binary
+  protocols can be matched: the MySQL greeting rule ends with `\u0001` right after
+  the version.
+- Use plain ASCII. JSON strings are Unicode, so `"ÿ"` is not the byte `0xff`;
+  use `.` for arbitrary binary bytes.
+- Add every new rule with a real banner to `tests/test_services_db.c` and run
+  `make test`.
+
+## Third-party code
+
+- [cJSON](https://github.com/DaveGamble/cJSON) 1.7.18 (MIT), vendored in
+  `third_party/cjson/`.
+
 ## Project layout
 
 ```
@@ -187,12 +279,15 @@ src/
 ├── main.c           entry point, wires modules together
 ├── cli/             command-line parsing
 ├── core/            thread pool
+├── fingerprint/     fingerprint database and banner matching
 ├── net/             sockets, address resolution, port list parsing
-├── scan/            scan techniques and result structures
+├── scan/            scan techniques, results, service identification
 ├── service/         banner grabbing and probes
 ├── report/          output formatting
-└── util/            logging, time, system limits, text escaping
-tests/               unit tests
+└── util/            logging, time, limits, text escaping, files, JSON
+data/                probe and fingerprint databases
+tests/               unit tests and fixtures
+third_party/         vendored libraries (cJSON)
 lab/                 Docker test lab
 ```
 
@@ -201,7 +296,7 @@ lab/                 Docker test lab
 - [x] Project skeleton, CLI, single-threaded TCP connect scan
 - [x] Thread pool for parallel scanning
 - [x] Banner grabbing and service probes
-- [ ] JSON fingerprint databases (cJSON) + regex matching
+- [x] JSON fingerprint databases (cJSON) + regex matching
 - [ ] HTTP/HTTPS fingerprinting (server, frameworks, CDN/WAF)
 - [ ] Version comparison and CVE lookup
 - [ ] SYN scan and OS fingerprinting (libpcap)

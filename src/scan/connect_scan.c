@@ -45,7 +45,7 @@ static int connect_to_port(const struct target *target, uint16_t port, int timeo
 }
 
 /* Returns a heap-allocated banner, or NULL if the service sent nothing. */
-static struct banner *read_banner(int fd, uint16_t port, int timeout_ms)
+static struct banner *read_banner(int fd, uint16_t port, const struct scan_options *options)
 {
     struct banner *banner = malloc(sizeof(*banner));
     if (banner == NULL) {
@@ -53,7 +53,7 @@ static struct banner *read_banner(int fd, uint16_t port, int timeout_ms)
         return NULL;
     }
 
-    if (banner_grab(fd, timeout_ms, banner) != 0) {
+    if (banner_grab(fd, options->probes, options->banner_timeout_ms, banner) != 0) {
         log_debug("port %u: no banner", (unsigned)port);
         free(banner);
         return NULL;
@@ -78,7 +78,7 @@ static void scan_port_task(void *arg)
         return;
     }
     if (options->grab_banners) {
-        result->banner = read_banner(fd, result->port, options->banner_timeout_ms);
+        result->banner = read_banner(fd, result->port, options);
     }
     close(fd);
 }
@@ -92,6 +92,7 @@ static void prepare_tasks(const struct target *target, const struct port_list *p
         results->items[i].port = ports->ports[i];
         results->items[i].state = PORT_ERROR; /* stays so if the task never runs */
         results->items[i].banner = NULL;
+        results->items[i].match = NULL;
 
         tasks[i].target = target;
         tasks[i].options = options;

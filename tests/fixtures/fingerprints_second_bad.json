@@ -1,0 +1,7 @@
+{
+    "version": 1,
+    "fingerprints": [
+        { "service": "ssh", "product": "OpenSSH", "pattern": "^SSH-" },
+        { "service": "ftp", "pattern": "[" }
+    ]
+}

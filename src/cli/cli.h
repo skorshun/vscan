@@ -3,7 +3,7 @@
 
 #include <stdbool.h>
 
-#define VSCAN_VERSION "0.3.0"
+#define VSCAN_VERSION "0.4.0"
 
 #define DEFAULT_PORT_SPEC         "1-1024"
 #define DEFAULT_TIMEOUT_MS        500
@@ -13,6 +13,7 @@
 #define MIN_THREADS               1
 #define MAX_THREADS               2000
 #define DEFAULT_BANNER_TIMEOUT_MS 1000
+#define DEFAULT_DATA_DIR          "data"
 
 /*
  * Everything the user configured on the command line.
@@ -25,6 +26,7 @@ struct scan_config {
     int thread_count;
     bool grab_banners;
     int banner_timeout_ms;
+    const char *data_dir;
     int verbosity;
 };
 

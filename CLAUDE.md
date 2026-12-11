@@ -35,16 +35,19 @@ UBSan; use `leaks` for memory checks and a Linux container for TSan/ASan.
 
 ```
 src/
-├── main.c      orchestration only: parse config, run modules in order, clean up
-├── cli/        argv -> struct scan_config
-├── core/       generic infrastructure (thread pool)
-├── net/        sockets, timed I/O, address resolution, port lists
-├── scan/       scan techniques and result structures
-├── service/    talking to services: probes, banners
-├── report/     output formatting
-└── util/       logging, time, system limits, text escaping
-tests/          unit tests, one binary per module
-lab/            Docker Compose lab with real services
+├── main.c        orchestration only: parse config, run modules in order, clean up
+├── cli/          argv -> struct scan_config
+├── core/         generic infrastructure (thread pool)
+├── fingerprint/  fingerprint database loading and banner matching
+├── net/          sockets, timed I/O, address resolution, port lists
+├── scan/         scan techniques, result structures, service identification
+├── service/      talking to services: probes, banners
+├── report/       output formatting
+└── util/         logging, time, limits, text escaping, files, JSON helpers
+data/             probe and fingerprint databases (JSON)
+tests/            unit tests, one binary per module; fixtures in tests/fixtures/
+third_party/      vendored libraries, kept unmodified (cJSON)
+lab/              Docker Compose lab with real services
 ```
 
 - **Dependencies point downward.** `net/` and `util/` know nothing about scanning;
@@ -52,7 +55,10 @@ lab/            Docker Compose lab with real services
 - **One module, one responsibility.** A new scan technique is a new file in `scan/`
   that fills the same `struct scan_results`; a new output format is a new file in
   `report/`.
-- **Data over code.** Probes and, later, fingerprints are tables, not chains of `if`.
+- **Data over code.** Probes and fingerprints live in `data/*.json`, not in chains of
+  `if`. Data files are validated completely at load time and carry a `"version"`.
+- **Vendored code is not edited.** Update `third_party/` only by replacing files with
+  a new upstream release; it is compiled without `-Werror`.
 - **Minimize coupling.** Use forward declarations (`struct banner;`) when a header only
   needs a pointer.
 
@@ -163,6 +169,8 @@ lab/            Docker Compose lab with real services
 
 - Every module with logic that can be tested without the network gets a test in
   `tests/test_<module>.c`, registered in the Makefile and run by `make test`.
+- Every fingerprint in `data/services.json` is covered by a real banner in
+  `tests/test_services_db.c`.
 - Tests cover invalid input and edge cases, not just the happy path.
 - Before every commit: `make` (no warnings) and `make test` (all passing).
 - Before finishing a feature: run against the Docker lab, check for leaks with
@@ -197,8 +205,9 @@ All commit messages follow **Conventional Commits 1.0.0**.
 | `ci` | CI/CD configuration |
 | `chore` | maintenance: `.gitignore`, version bumps, the Docker lab |
 
-**Scopes** are module names: `cli`, `core`, `net`, `scan`, `service`, `report`, `util`,
-`lab`, `readme`. Omit the scope for changes spanning many modules.
+**Scopes** are module names: `cli`, `core`, `fingerprint`, `net`, `scan`, `service`,
+`report`, `util`, `data`, `lab`, `third_party`, `readme`. Omit the scope for changes
+spanning many modules.
 
 ### Rules
 

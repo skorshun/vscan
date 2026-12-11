@@ -1,0 +1,18 @@
+{
+    "version": 1,
+    "fingerprints": [
+        {
+            "service": "ssh",
+            "product": "OpenSSH",
+            "probe": "null",
+            "pattern": "^SSH-[0-9.]+-OpenSSH_([A-Za-z0-9.]+)( ([^\r\n]+))?",
+            "version_group": 1,
+            "info_group": 3
+        },
+        {
+            "service": "ftp",
+            "pattern": "^220[ -][^\r\n]*ftp",
+            "ignore_case": true
+        }
+    ]
+}
