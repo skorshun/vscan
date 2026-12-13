@@ -116,7 +116,6 @@ static int execute_scan(const struct scan_config *config, const struct target *t
     }
     report_print_console(target, results, elapsed);
     return 0;
-    return status;
 }
 
 /* Loads and validates all inputs, runs the scan, then releases everything. */
