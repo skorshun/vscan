@@ -68,8 +68,9 @@ lab/              Docker Compose lab with real services
 
 - **Standard:** C11 (`-std=c11`) plus POSIX.1-2008 (`-D_POSIX_C_SOURCE=200809L`).
   Do not rely on GNU or BSD extensions.
-- **Documented exception:** `__attribute__((format(printf, ...)))` in `util/log.h`,
-  which lets the compiler verify format strings. Any new extension needs the same
+- **Documented exceptions:** `__attribute__((format(printf, ...)))` in `util/log.h`,
+  which lets the compiler verify format strings, and `getopt_long` in `cli/cli.c`,
+  which provides long options on every target libc. Any new extension needs the same
   justification in a comment.
 - **Warnings:** the code must compile cleanly with
   `-Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Werror`.

@@ -1,6 +1,12 @@
 #include "cli/cli.h"
 
 #include <errno.h>
+/*
+ * getopt_long() is an extension: POSIX specifies only getopt(), which has no
+ * long options. glibc, musl and the BSD libcs (macOS) all provide it with the
+ * same interface, and --long-option is the CLI convention users expect, so it
+ * is used instead of a hand-written parser.
+ */
 #include <getopt.h>
 #include <stdio.h>
 #include <stdlib.h>
