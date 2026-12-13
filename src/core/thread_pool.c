@@ -108,6 +108,41 @@ static void start_workers(struct thread_pool *pool, size_t wanted)
     }
 }
 
+/* Creates the lock and both condition variables, or none of them. */
+static int init_sync(struct thread_pool *pool)
+{
+    bool have_lock = false;
+    bool have_task_available = false;
+
+    int rc = pthread_mutex_init(&pool->lock, NULL);
+    if (rc != 0) {
+        goto cleanup;
+    }
+    have_lock = true;
+
+    rc = pthread_cond_init(&pool->task_available, NULL);
+    if (rc != 0) {
+        goto cleanup;
+    }
+    have_task_available = true;
+
+    rc = pthread_cond_init(&pool->all_done, NULL);
+    if (rc != 0) {
+        goto cleanup;
+    }
+    return 0;
+
+cleanup:
+    log_error("cannot initialize thread pool synchronization: %s", strerror(rc));
+    if (have_task_available) {
+        pthread_cond_destroy(&pool->task_available);
+    }
+    if (have_lock) {
+        pthread_mutex_destroy(&pool->lock);
+    }
+    return -1;
+}
+
 struct thread_pool *thread_pool_create(size_t thread_count)
 {
     if (thread_count == 0) {
@@ -127,9 +162,11 @@ struct thread_pool *thread_pool_create(size_t thread_count)
         return NULL;
     }
 
-    pthread_mutex_init(&pool->lock, NULL);
-    pthread_cond_init(&pool->task_available, NULL);
-    pthread_cond_init(&pool->all_done, NULL);
+    if (init_sync(pool) != 0) {
+        free(pool->threads);
+        free(pool);
+        return NULL;
+    }
 
     start_workers(pool, thread_count);
     if (pool->thread_count == 0) {
