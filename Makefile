@@ -60,6 +60,7 @@ JSON_OBJS := $(OBJ_DIR)/util/json_utils.o $(OBJ_DIR)/util/file.o $(OBJ_DIR)/util
 TEST_DIR  := $(BUILD_DIR)/tests
 TEST_BINS := $(TEST_DIR)/test_port_range \
              $(TEST_DIR)/test_thread_pool \
+             $(TEST_DIR)/test_thread_pool_faults \
              $(TEST_DIR)/test_text \
              $(TEST_DIR)/test_file \
              $(TEST_DIR)/test_json_utils \
@@ -73,6 +74,13 @@ $(TEST_DIR)/test_port_range: tests/test_port_range.c \
 
 $(TEST_DIR)/test_thread_pool: tests/test_thread_pool.c \
 	$(OBJ_DIR)/core/thread_pool.o $(OBJ_DIR)/util/log.o
+
+# Includes thread_pool.c itself to inject faults, so the source is a prerequisite
+# (rebuild on change) but is not passed to the compiler a second time.
+$(TEST_DIR)/test_thread_pool_faults: tests/test_thread_pool_faults.c src/core/thread_pool.c \
+	$(OBJ_DIR)/util/log.o
+	@mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) $(filter-out src/%,$^) -o $@ $(LDLIBS)
 
 $(TEST_DIR)/test_text: tests/test_text.c $(OBJ_DIR)/util/text.o
 
