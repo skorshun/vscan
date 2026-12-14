@@ -14,6 +14,7 @@
 #include <openssl/x509.h>
 #include <openssl/x509v3.h>
 
+#include "net/conn.h"
 #include "net/tls.h"
 #include "util/log.h"
 #include "util/time_utils.h"
@@ -375,6 +376,33 @@ static void test_silent_peer_times_out(struct tls_context *context)
     close(fds[1]);
 }
 
+/* A conn built on a TLS session must send and read through TLS, not the raw socket. */
+static void test_conn_over_tls(struct tls_context *context)
+{
+    struct server server;
+    pthread_t thread;
+    int fds[2] = { -1, -1 };
+    struct tls_session *session = NULL;
+    char buf[16] = "";
+
+    if (start_server(&server, &thread, fds, server_ctx, SERVER_CLOSE_NOTIFY) != 0) {
+        CHECK(!"cannot start the test server");
+        return;
+    }
+    CHECK(tls_connect(context, fds[0], NULL, IO_TIMEOUT_MS, &session) == TLS_OK);
+    if (session != NULL) {
+        struct conn conn = conn_tls(fds[0], session);
+        CHECK(conn_send_all(&conn, "ping", 4, IO_TIMEOUT_MS) == 0);
+        CHECK(conn_recv_some(&conn, buf, sizeof(buf), IO_TIMEOUT_MS, IDLE_MS) == 4);
+        CHECK(memcmp(buf, "pong", 4) == 0);
+    }
+    tls_session_destroy(session);
+    close(fds[0]);
+    pthread_join(thread, NULL);
+
+    CHECK(strcmp(server.request, "ping") == 0);
+}
+
 /* Handshake with a server using `ctx`, exchange ping/pong, collect tls_info. */
 static int fetch_info(struct tls_context *context, SSL_CTX *ctx, struct tls_info *info)
 {
@@ -531,6 +559,7 @@ int main(void)
     test_plain_text_peer(context);
     test_peer_closes(context);
     test_silent_peer_times_out(context);
+    test_conn_over_tls(context);
     test_session_info(context);
     test_legacy_version_is_reported(context);
     test_certificate_states(context);

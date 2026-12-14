@@ -86,7 +86,8 @@ TEST_BINS := $(TEST_DIR)/test_port_range \
              $(TEST_DIR)/test_matcher \
              $(TEST_DIR)/test_services_db \
              $(TEST_DIR)/test_cli \
-             $(TEST_DIR)/test_tls
+             $(TEST_DIR)/test_tls \
+             $(TEST_DIR)/test_banner
 
 $(TEST_DIR)/test_port_range: tests/test_port_range.c \
 	$(OBJ_DIR)/net/port_range.o $(OBJ_DIR)/util/log.o
@@ -123,8 +124,16 @@ $(TEST_DIR)/test_cli: tests/test_cli.c $(OBJ_DIR)/cli/cli.o $(OBJ_DIR)/util/log.
 
 $(TEST_DIR)/test_tls: LDFLAGS += $(OPENSSL_LDFLAGS)
 $(TEST_DIR)/test_tls: LDLIBS  += $(OPENSSL_LDLIBS)
-$(TEST_DIR)/test_tls: tests/test_tls.c $(OBJ_DIR)/net/tls.o $(OBJ_DIR)/net/socket_io.o \
-	$(OBJ_DIR)/util/text.o $(OBJ_DIR)/util/time_utils.o $(OBJ_DIR)/util/log.o
+# Objects of a connection: net/conn dispatches to plain sockets or TLS.
+CONN_OBJS := $(OBJ_DIR)/net/conn.o $(OBJ_DIR)/net/tls.o $(OBJ_DIR)/net/socket_io.o \
+             $(OBJ_DIR)/util/text.o $(OBJ_DIR)/util/time_utils.o $(OBJ_DIR)/util/log.o
+
+$(TEST_DIR)/test_tls: tests/test_tls.c $(CONN_OBJS)
+
+# banner.c reads through net/conn, which can speak TLS, so OpenSSL is linked too.
+$(TEST_DIR)/test_banner: LDFLAGS += $(OPENSSL_LDFLAGS)
+$(TEST_DIR)/test_banner: LDLIBS  += $(OPENSSL_LDLIBS)
+$(TEST_DIR)/test_banner: tests/test_banner.c $(OBJ_DIR)/service/banner.o $(CONN_OBJS)
 
 $(TEST_DIR)/%:
 	@mkdir -p $(dir $@)

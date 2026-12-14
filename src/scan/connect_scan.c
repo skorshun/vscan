@@ -4,6 +4,7 @@
 #include <unistd.h>
 
 #include "core/thread_pool.h"
+#include "net/conn.h"
 #include "net/socket_utils.h"
 #include "service/banner.h"
 #include "util/log.h"
@@ -53,7 +54,8 @@ static struct banner *read_banner(int fd, uint16_t port, const struct scan_optio
         return NULL;
     }
 
-    if (banner_grab(fd, options->probes, options->banner_timeout_ms, banner) != 0) {
+    struct conn conn = conn_plain(fd);
+    if (banner_grab(&conn, options->probes, options->banner_timeout_ms, banner) != 0) {
         log_debug("port %u: no banner", (unsigned)port);
         free(banner);
         return NULL;

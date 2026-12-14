@@ -39,7 +39,7 @@ src/
 ├── cli/          argv -> struct scan_config
 ├── core/         generic infrastructure (thread pool)
 ├── fingerprint/  fingerprint database loading and banner matching
-├── net/          sockets, timed I/O, address resolution, port lists
+├── net/          sockets, TLS, connections, timed I/O, address resolution, port lists
 ├── scan/         scan techniques, result structures, service identification
 ├── service/      talking to services: probes, banners
 ├── report/       output formatting
