@@ -59,6 +59,9 @@ lab/              Docker Compose lab with real services
   `if`. Data files are validated completely at load time and carry a `"version"`.
 - **Vendored code is not edited.** Update `third_party/` only by replacing files with
   a new upstream release; it is compiled without `-Werror`.
+- **System libraries:** OpenSSL 3 is the only external dependency, used only by
+  `net/tls.c`; its types never appear in headers. Only the binaries that need it link
+  it (`OPENSSL_LDFLAGS`, `OPENSSL_LDLIBS` in the Makefile).
 - **Minimize coupling.** Use forward declarations (`struct banner;`) when a header only
   needs a pointer.
 

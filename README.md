@@ -28,6 +28,12 @@ raw packets and OS detection.
 - macOS or Linux
 - A C11 compiler (`clang` or `gcc`)
 - `make`
+- OpenSSL 3 (TLS support):
+  - macOS: `brew install openssl@3` (the Makefile finds it through `brew --prefix`)
+  - Debian/Ubuntu: `apt install libssl-dev`
+  - Alpine: `apk add openssl-dev`
+
+  OpenSSL installed somewhere else: `make OPENSSL_PREFIX=/path/to/openssl`.
 
 ## Build
 
