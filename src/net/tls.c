@@ -5,12 +5,20 @@
 #include <poll.h>
 #include <stdbool.h>
 #include <stdlib.h>
+#include <string.h>
+#include <time.h>
 
+#include <openssl/bio.h>
 #include <openssl/err.h>
+#include <openssl/evp.h>
+#include <openssl/objects.h>
 #include <openssl/ssl.h>
+#include <openssl/x509.h>
+#include <openssl/x509v3.h>
 
 #include "net/socket_io.h"
 #include "util/log.h"
+#include "util/text.h"
 #include "util/time_utils.h"
 
 struct tls_context {
@@ -185,6 +193,145 @@ enum tls_result tls_connect(struct tls_context *context, int fd, const char *ser
 cleanup:
     tls_session_destroy(session);
     return result;
+}
+
+/* ---- session and certificate details ------------------------------------ */
+
+/* Escapes `length` untrusted bytes into `out`, the only way text enters tls_info. */
+static void copy_escaped(char *out, size_t out_size, const void *data, size_t length)
+{
+    text_escape(data, length, out, out_size);
+}
+
+static void copy_string(char *out, size_t out_size, const char *text)
+{
+    copy_escaped(out, out_size, text != NULL ? text : "", text != NULL ? strlen(text) : 0);
+}
+
+/*
+ * RFC 2253 without OpenSSL's own escaping of control and non-ASCII bytes:
+ * text_escape() is the single escaping layer, as for banners.
+ */
+static int name_to_text(const X509_NAME *name, char *out, size_t out_size)
+{
+    const unsigned long flags = XN_FLAG_RFC2253 & ~ASN1_STRFLGS_ESC_CTRL & ~ASN1_STRFLGS_ESC_MSB;
+    BIO *bio = BIO_new(BIO_s_mem());
+    char *data = NULL;
+
+    if (bio == NULL) {
+        log_error("out of memory");
+        return -1;
+    }
+    if (name != NULL && X509_NAME_print_ex(bio, name, 0, flags) >= 0) {
+        long length = BIO_get_mem_data(bio, &data);
+        copy_escaped(out, out_size, data, length > 0 ? (size_t)length : 0);
+    }
+    BIO_free(bio);
+    return 0;
+}
+
+static void date_to_text(const ASN1_TIME *time, char *out, size_t out_size)
+{
+    struct tm tm = {0};
+    if (time != NULL && ASN1_TIME_to_tm(time, &tm) == 1) {
+        strftime(out, out_size, "%Y-%m-%d", &tm);
+    }
+}
+
+/* Appends ", " (unless `out` is empty) and one escaped alternative name. */
+static void append_alt_name(char *out, size_t out_size, const void *data, size_t length)
+{
+    size_t used = strlen(out);
+    if (used > 0) {
+        if (used + 2 >= out_size) {
+            return;
+        }
+        memcpy(out + used, ", ", 3);
+        used += 2;
+    }
+    copy_escaped(out + used, out_size - used, data, length);
+}
+
+/* DNS names and IP addresses from the subjectAltName extension. */
+static void alt_names_to_text(X509 *cert, char *out, size_t out_size)
+{
+    GENERAL_NAMES *names = X509_get_ext_d2i(cert, NID_subject_alt_name, NULL, NULL);
+
+    for (int i = 0; i < sk_GENERAL_NAME_num(names); i++) {
+        const GENERAL_NAME *name = sk_GENERAL_NAME_value(names, i);
+        int type = 0;
+        const ASN1_STRING *value = GENERAL_NAME_get0_value(name, &type);
+        const unsigned char *bytes = ASN1_STRING_get0_data(value);
+        int length = ASN1_STRING_length(value);
+
+        if (type == GEN_DNS) {
+            append_alt_name(out, out_size, bytes, (size_t)length);
+        } else if (type == GEN_IPADD && (length == 4 || length == 16)) {
+            char address[INET6_ADDRSTRLEN] = "";
+            inet_ntop(length == 4 ? AF_INET : AF_INET6, bytes, address, sizeof(address));
+            append_alt_name(out, out_size, address, strlen(address));
+        }
+    }
+    GENERAL_NAMES_free(names);
+}
+
+static void validity_to_info(const X509 *cert, struct tls_certificate *info)
+{
+    const ASN1_TIME *not_before = X509_get0_notBefore(cert);
+    const ASN1_TIME *not_after = X509_get0_notAfter(cert);
+    int days = 0;
+    int seconds = 0;
+
+    date_to_text(not_before, info->not_before, sizeof(info->not_before));
+    date_to_text(not_after, info->not_after, sizeof(info->not_after));
+    /* NULL as the start means "now". */
+    if (ASN1_TIME_diff(&days, &seconds, NULL, not_after) == 1) {
+        info->days_left = days;
+    }
+    info->expired = X509_cmp_current_time(not_after) < 0;
+    info->not_yet_valid = X509_cmp_current_time(not_before) > 0;
+}
+
+static int certificate_to_info(X509 *cert, struct tls_certificate *info)
+{
+    const EVP_PKEY *key = X509_get0_pubkey(cert);
+    int signature_nid = X509_get_signature_nid(cert);
+
+    if (name_to_text(X509_get_subject_name(cert), info->subject, sizeof(info->subject)) != 0 ||
+        name_to_text(X509_get_issuer_name(cert), info->issuer, sizeof(info->issuer)) != 0) {
+        return -1;
+    }
+    alt_names_to_text(cert, info->alt_names, sizeof(info->alt_names));
+    validity_to_info(cert, info);
+    /* Checks the signature too, so a forged "self-issued" name is not enough. */
+    info->self_signed = X509_self_signed(cert, 1) == 1;
+    if (key != NULL) {
+        copy_string(info->key_type, sizeof(info->key_type), EVP_PKEY_get0_type_name(key));
+        info->key_bits = EVP_PKEY_get_bits(key);
+    }
+    if (signature_nid != NID_undef) {
+        copy_string(info->signature, sizeof(info->signature), OBJ_nid2ln(signature_nid));
+    }
+    return 0;
+}
+
+int tls_session_info(const struct tls_session *session, struct tls_info *info)
+{
+    int status = 0;
+
+    memset(info, 0, sizeof(*info));
+    copy_string(info->version, sizeof(info->version), SSL_get_version(session->ssl));
+    copy_string(info->cipher, sizeof(info->cipher),
+                SSL_CIPHER_get_name(SSL_get_current_cipher(session->ssl)));
+
+    /* get0: the certificate stays owned by the session. */
+    X509 *cert = SSL_get0_peer_certificate(session->ssl);
+    if (cert != NULL) {
+        info->has_certificate = true;
+        status = certificate_to_info(cert, &info->certificate);
+    }
+    ERR_clear_error();
+    return status;
 }
 
 int tls_send_all(struct tls_session *session, const void *data, size_t length, int timeout_ms)

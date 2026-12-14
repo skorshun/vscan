@@ -124,7 +124,7 @@ $(TEST_DIR)/test_cli: tests/test_cli.c $(OBJ_DIR)/cli/cli.o $(OBJ_DIR)/util/log.
 $(TEST_DIR)/test_tls: LDFLAGS += $(OPENSSL_LDFLAGS)
 $(TEST_DIR)/test_tls: LDLIBS  += $(OPENSSL_LDLIBS)
 $(TEST_DIR)/test_tls: tests/test_tls.c $(OBJ_DIR)/net/tls.o $(OBJ_DIR)/net/socket_io.o \
-	$(OBJ_DIR)/util/time_utils.o $(OBJ_DIR)/util/log.o
+	$(OBJ_DIR)/util/text.o $(OBJ_DIR)/util/time_utils.o $(OBJ_DIR)/util/log.o
 
 $(TEST_DIR)/%:
 	@mkdir -p $(dir $@)

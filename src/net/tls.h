@@ -1,6 +1,7 @@
 #ifndef VSCAN_NET_TLS_H
 #define VSCAN_NET_TLS_H
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <sys/types.h>
 
@@ -47,6 +48,46 @@ void tls_context_destroy(struct tls_context *context);
  */
 enum tls_result tls_connect(struct tls_context *context, int fd, const char *server_name,
                             int timeout_ms, struct tls_session **out);
+
+#define TLS_NAME_SIZE      256 /* distinguished names */
+#define TLS_ALT_NAMES_SIZE 512 /* subject alternative names, joined */
+#define TLS_FIELD_SIZE     64  /* short fields: versions, ciphers, algorithms, dates */
+
+/*
+ * The server certificate, as received. Every text field comes from the
+ * network and is stored already passed through text_escape(): printable
+ * ASCII, NUL-terminated, possibly truncated. Fields the certificate does not
+ * have are empty strings.
+ */
+struct tls_certificate {
+    char subject[TLS_NAME_SIZE];         /* RFC 2253 form: "CN=example.com,O=Example" */
+    char issuer[TLS_NAME_SIZE];
+    char alt_names[TLS_ALT_NAMES_SIZE];  /* DNS names and IP addresses: "a.com, 10.0.0.1" */
+    char not_before[TLS_FIELD_SIZE];     /* UTC date, "YYYY-MM-DD" */
+    char not_after[TLS_FIELD_SIZE];
+    long days_left;                      /* whole days until not_after; negative once expired */
+    bool expired;
+    bool not_yet_valid;
+    bool self_signed;                    /* issuer == subject and the signature verifies */
+    char key_type[TLS_FIELD_SIZE];       /* "RSA", "EC", "ED25519", ... */
+    int key_bits;
+    char signature[TLS_FIELD_SIZE];      /* "sha256WithRSAEncryption", ... */
+};
+
+/* What was negotiated on a session, and what the server presented. */
+struct tls_info {
+    char version[TLS_FIELD_SIZE];        /* "TLSv1.3", "TLSv1", ... */
+    char cipher[TLS_FIELD_SIZE];         /* "TLS_AES_256_GCM_SHA384", ... */
+    bool has_certificate;                /* false for anonymous cipher suites */
+    struct tls_certificate certificate;  /* zeroed when has_certificate is false */
+};
+
+/*
+ * Fills `info` from an established session. Needs no network I/O.
+ * Returns 0 on success, -1 if a certificate field could not be decoded
+ * (out of memory); `info` then holds what was decoded so far.
+ */
+int tls_session_info(const struct tls_session *session, struct tls_info *info);
 
 /* Sends all `length` bytes within `timeout_ms`. Returns 0 on success, -1 otherwise. */
 int tls_send_all(struct tls_session *session, const void *data, size_t length, int timeout_ms);
