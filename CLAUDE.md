@@ -21,7 +21,7 @@ make SANITIZE=1 test      # unit tests under sanitizers
 leaks --atExit -- build/vscan -b -p 1-2000 localhost      # macOS leak check
 
 docker compose -f lab/docker-compose.yml up -d            # start the test lab
-build/vscan -b -p 1025,2121,2222,8025,8080,8081,13306,16379 localhost
+build/vscan -b -p 1025,1465,2121,2222,8025,8080,8081,8082,8443,13306,16379 localhost
 docker compose -f lab/docker-compose.yml down             # stop the test lab
 ```
 

@@ -30,11 +30,34 @@ services:
     ports:
       - "127.0.0.1:2121:21"
 
+  php:
+    image: php:8.3-apache
+    volumes:
+      - ./php:/var/www/html:ro
+    ports:
+      - "127.0.0.1:8082:80"
+
+  caddy:
+    image: caddy:2-alpine
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+    ports:
+      - "127.0.0.1:8443:443"
+
   smtp:
     image: axllent/mailpit:latest
     ports:
       - "127.0.0.1:1025:1025" # SMTP
       - "127.0.0.1:8025:8025" # web UI
+
+  # A second Mailpit that speaks SMTP only inside TLS from the first byte
+  # (SMTPS, "implicit TLS"), with a self-signed certificate it generates itself.
+  smtps:
+    image: axllent/mailpit:latest
+    command: ["--smtp-tls-cert", "sans:localhost", "--smtp-tls-key", "sans:localhost",
+              "--smtp-require-tls"]
+    ports:
+      - "127.0.0.1:1465:1025"
 
   redis:
     image: redis:7-alpine
