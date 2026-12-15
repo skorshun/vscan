@@ -9,6 +9,9 @@
 #include "scan/scan_result.h"
 #include "service/probe.h"
 
+struct conn;   /* net/conn.h */
+struct banner; /* service/banner.h */
+
 struct scan_options {
     int timeout_ms;                  /* per-port connect timeout */
     size_t thread_count;             /* number of ports probed in parallel */
@@ -25,5 +28,26 @@ struct scan_options {
  */
 int connect_scan_run(const struct target *target, const struct port_list *ports,
                      const struct scan_options *options, struct scan_results *results);
+
+/*
+ * The two steps of scanning one port, shared with techniques that build on a
+ * TCP connection (TLS detection). Both are safe to call from worker threads.
+ */
+
+/*
+ * Connects to `port` of `target` within `timeout_ms` and reports the port
+ * state in *state. Returns the connected non-blocking socket if the port is
+ * open (the caller closes it), -1 otherwise.
+ */
+int connect_scan_port(const struct target *target, uint16_t port, int timeout_ms,
+                      enum port_state *state);
+
+/*
+ * Reads a banner over `conn` with options->probes. Returns a heap-allocated
+ * banner (release with free()) or NULL if the service sent nothing.
+ * `port` is used only in log messages.
+ */
+struct banner *connect_scan_read_banner(const struct conn *conn, uint16_t port,
+                                        const struct scan_options *options);
 
 #endif
