@@ -28,6 +28,12 @@ raw packets and OS detection.
 - macOS or Linux
 - A C11 compiler (`clang` or `gcc`)
 - `make`
+- OpenSSL 3 (TLS support):
+  - macOS: `brew install openssl@3` (the Makefile finds it through `brew --prefix`)
+  - Debian/Ubuntu: `apt install libssl-dev`
+  - Alpine: `apk add openssl-dev`
+
+  OpenSSL installed somewhere else: `make OPENSSL_PREFIX=/path/to/openssl`.
 
 ## Build
 
@@ -193,12 +199,13 @@ your router or trigger the target's intrusion detection — be reasonable.
 
 ## Test lab
 
-`lab/` contains a Docker Compose setup with real services (nginx, Apache, OpenSSH,
-FTP, SMTP, Redis, MariaDB) bound to `127.0.0.1`. See [lab/README.md](lab/README.md).
+`lab/` contains a Docker Compose setup with real services (nginx, Apache, PHP,
+Caddy over HTTPS, OpenSSH, FTP, SMTP and SMTPS, Redis, MariaDB) bound to
+`127.0.0.1`. See [lab/README.md](lab/README.md).
 
 ```sh
 docker compose -f lab/docker-compose.yml up -d
-build/vscan -b -p 1025,2121,2222,8025,8080,8081,13306,16379 localhost
+build/vscan -b -p 1025,1465,2121,2222,8025,8080,8081,8082,8443,13306,16379 localhost
 ```
 
 ## Data files

@@ -5,6 +5,8 @@
 
 #include "service/probe.h"
 
+struct conn; /* net/conn.h */
+
 #define BANNER_MAX 1024
 
 /* What a service sent us. Raw, untrusted bytes: escape before printing. */
@@ -15,12 +17,13 @@ struct banner {
 };
 
 /*
- * Reads a banner from a connected socket by trying `probes` in order on the
- * same connection until one gets an answer. A probe without a payload just
+ * Reads a banner from a connection (plain TCP or TLS) by trying `probes` in
+ * order on the same connection until one gets an answer. A probe without a payload just
  * listens, which catches services that talk first (SSH, FTP, SMTP...).
  * Each probe waits at most `timeout_ms`.
  * Returns 0 if any data was received, -1 otherwise.
  */
-int banner_grab(int fd, const struct probe_list *probes, int timeout_ms, struct banner *out);
+int banner_grab(const struct conn *conn, const struct probe_list *probes, int timeout_ms,
+                struct banner *out);
 
 #endif

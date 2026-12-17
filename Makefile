@@ -13,6 +13,21 @@ CFLAGS    := -std=c11 -Wall -Wextra -Wpedantic -Wshadow -Wstrict-prototypes -Wer
 LDFLAGS   :=
 LDLIBS    := -pthread -lm
 
+# OpenSSL (TLS). On macOS it comes from Homebrew, outside the default search
+# paths: the system LibreSSL ships no public headers. On Linux the distribution
+# package (libssl-dev, openssl-dev) is found without help.
+# Override with `make OPENSSL_PREFIX=/path/to/openssl`.
+ifndef OPENSSL_PREFIX
+  ifeq ($(shell uname -s),Darwin)
+    OPENSSL_PREFIX := $(shell brew --prefix openssl@3 2>/dev/null)
+  endif
+endif
+ifneq ($(OPENSSL_PREFIX),)
+  CPPFLAGS        += -I$(OPENSSL_PREFIX)/include
+  OPENSSL_LDFLAGS := -L$(OPENSSL_PREFIX)/lib
+endif
+OPENSSL_LDLIBS := -lssl -lcrypto
+
 # Vendored code is not ours to fix: report its warnings, but do not fail on them.
 LIB_CFLAGS = $(filter-out -Werror,$(CFLAGS))
 
@@ -39,6 +54,8 @@ DEPS     := $(OBJS:.o=.d)
 
 all: $(TARGET)
 
+$(TARGET): LDFLAGS += $(OPENSSL_LDFLAGS)
+$(TARGET): LDLIBS  += $(OPENSSL_LDLIBS)
 $(TARGET): $(OBJS)
 	$(CC) $(LDFLAGS) $^ -o $@ $(LDLIBS)
 
@@ -68,7 +85,10 @@ TEST_BINS := $(TEST_DIR)/test_port_range \
              $(TEST_DIR)/test_fingerprint_db \
              $(TEST_DIR)/test_matcher \
              $(TEST_DIR)/test_services_db \
-             $(TEST_DIR)/test_cli
+             $(TEST_DIR)/test_cli \
+             $(TEST_DIR)/test_tls \
+             $(TEST_DIR)/test_banner \
+             $(TEST_DIR)/test_detect_tls
 
 $(TEST_DIR)/test_port_range: tests/test_port_range.c \
 	$(OBJ_DIR)/net/port_range.o $(OBJ_DIR)/util/log.o
@@ -102,6 +122,26 @@ $(TEST_DIR)/test_services_db: tests/test_services_db.c \
 	$(OBJ_DIR)/fingerprint/matcher.o $(OBJ_DIR)/fingerprint/fingerprint_db.o $(JSON_OBJS)
 
 $(TEST_DIR)/test_cli: tests/test_cli.c $(OBJ_DIR)/cli/cli.o $(OBJ_DIR)/util/log.o
+
+$(TEST_DIR)/test_tls: LDFLAGS += $(OPENSSL_LDFLAGS)
+$(TEST_DIR)/test_tls: LDLIBS  += $(OPENSSL_LDLIBS)
+# Objects of a connection: net/conn dispatches to plain sockets or TLS.
+CONN_OBJS := $(OBJ_DIR)/net/conn.o $(OBJ_DIR)/net/tls.o $(OBJ_DIR)/net/socket_io.o \
+             $(OBJ_DIR)/util/text.o $(OBJ_DIR)/util/time_utils.o $(OBJ_DIR)/util/log.o
+
+$(TEST_DIR)/test_tls: tests/test_tls.c $(CONN_OBJS)
+
+# banner.c reads through net/conn, which can speak TLS, so OpenSSL is linked too.
+$(TEST_DIR)/test_banner: LDFLAGS += $(OPENSSL_LDFLAGS)
+$(TEST_DIR)/test_banner: LDLIBS  += $(OPENSSL_LDLIBS)
+$(TEST_DIR)/test_banner: tests/test_banner.c $(OBJ_DIR)/service/banner.o $(CONN_OBJS)
+
+# Real servers on 127.0.0.1: the scan modules, the thread pool and sockets.
+$(TEST_DIR)/test_detect_tls: LDFLAGS += $(OPENSSL_LDFLAGS)
+$(TEST_DIR)/test_detect_tls: LDLIBS  += $(OPENSSL_LDLIBS)
+$(TEST_DIR)/test_detect_tls: tests/test_detect_tls.c $(OBJ_DIR)/scan/detect_tls.o \
+	$(OBJ_DIR)/scan/connect_scan.o $(OBJ_DIR)/scan/scan_result.o $(OBJ_DIR)/core/thread_pool.o \
+	$(OBJ_DIR)/net/socket_utils.o $(OBJ_DIR)/net/target.o $(OBJ_DIR)/service/banner.o $(CONN_OBJS)
 
 $(TEST_DIR)/%:
 	@mkdir -p $(dir $@)

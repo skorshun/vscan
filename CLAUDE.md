@@ -21,7 +21,7 @@ make SANITIZE=1 test      # unit tests under sanitizers
 leaks --atExit -- build/vscan -b -p 1-2000 localhost      # macOS leak check
 
 docker compose -f lab/docker-compose.yml up -d            # start the test lab
-build/vscan -b -p 1025,2121,2222,8025,8080,8081,13306,16379 localhost
+build/vscan -b -p 1025,1465,2121,2222,8025,8080,8081,8082,8443,13306,16379 localhost
 docker compose -f lab/docker-compose.yml down             # stop the test lab
 ```
 
@@ -39,7 +39,7 @@ src/
 ├── cli/          argv -> struct scan_config
 ├── core/         generic infrastructure (thread pool)
 ├── fingerprint/  fingerprint database loading and banner matching
-├── net/          sockets, timed I/O, address resolution, port lists
+├── net/          sockets, TLS, connections, timed I/O, address resolution, port lists
 ├── scan/         scan techniques, result structures, service identification
 ├── service/      talking to services: probes, banners
 ├── report/       output formatting
@@ -59,6 +59,9 @@ lab/              Docker Compose lab with real services
   `if`. Data files are validated completely at load time and carry a `"version"`.
 - **Vendored code is not edited.** Update `third_party/` only by replacing files with
   a new upstream release; it is compiled without `-Werror`.
+- **System libraries:** OpenSSL 3 is the only external dependency, used only by
+  `net/tls.c`; its types never appear in headers. Only the binaries that need it link
+  it (`OPENSSL_LDFLAGS`, `OPENSSL_LDLIBS` in the Makefile).
 - **Minimize coupling.** Use forward declarations (`struct banner;`) when a header only
   needs a pointer.
 

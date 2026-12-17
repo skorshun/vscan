@@ -8,3 +8,9 @@ double time_now_seconds(void)
     clock_gettime(CLOCK_MONOTONIC, &ts);
     return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
 }
+
+int time_remaining_ms(double deadline)
+{
+    double left = (deadline - time_now_seconds()) * 1000.0;
+    return left > 0 ? (int)left : 0;
+}

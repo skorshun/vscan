@@ -6,13 +6,6 @@
 
 #include "util/time_utils.h"
 
-/* Milliseconds left until `deadline` (seconds, monotonic), never negative. */
-static int remaining_ms(double deadline)
-{
-    double left = (deadline - time_now_seconds()) * 1000.0;
-    return left > 0 ? (int)left : 0;
-}
-
 /* The operation should simply be retried. */
 static bool is_transient_error(int err)
 {
@@ -42,7 +35,7 @@ int socket_send_all(int fd, const void *data, size_t length, int timeout_ms)
 
     /* send() may accept only part of the data, so loop until everything is out. */
     while (sent < length) {
-        int left = remaining_ms(deadline);
+        int left = time_remaining_ms(deadline);
         if (left == 0 || socket_wait(fd, POLLOUT, left) <= 0) {
             return -1;
         }
@@ -66,7 +59,7 @@ ssize_t socket_recv_some(int fd, void *buf, size_t size, int timeout_ms, int idl
     double deadline = time_now_seconds() + timeout_ms / 1000.0;
 
     while (received < size) {
-        int left = remaining_ms(deadline);
+        int left = time_remaining_ms(deadline);
         int wait_ms = (received == 0 || idle_ms > left) ? left : idle_ms;
         if (wait_ms == 0) {
             break;

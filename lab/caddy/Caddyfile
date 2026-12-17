@@ -1,0 +1,13 @@
+# HTTPS with a certificate from Caddy's own internal CA: issued by a CA,
+# but not one any client trusts.
+{
+	local_certs
+	skip_install_trust
+	# A scan of 127.0.0.1 sends no SNI (it is not allowed for IP addresses);
+	# without a default Caddy would not know which certificate to present.
+	default_sni localhost
+}
+
+https://localhost {
+	respond "vscan lab: Caddy over HTTPS" 200
+}
