@@ -94,6 +94,7 @@ static void prepare_tasks(const struct target *target, const struct port_list *p
         results->items[i].state = PORT_ERROR; /* stays so if the task never runs */
         results->items[i].banner = NULL;
         results->items[i].match = NULL;
+        results->items[i].tls = NULL;
 
         tasks[i].target = target;
         tasks[i].options = options;

@@ -87,7 +87,8 @@ TEST_BINS := $(TEST_DIR)/test_port_range \
              $(TEST_DIR)/test_services_db \
              $(TEST_DIR)/test_cli \
              $(TEST_DIR)/test_tls \
-             $(TEST_DIR)/test_banner
+             $(TEST_DIR)/test_banner \
+             $(TEST_DIR)/test_detect_tls
 
 $(TEST_DIR)/test_port_range: tests/test_port_range.c \
 	$(OBJ_DIR)/net/port_range.o $(OBJ_DIR)/util/log.o
@@ -134,6 +135,13 @@ $(TEST_DIR)/test_tls: tests/test_tls.c $(CONN_OBJS)
 $(TEST_DIR)/test_banner: LDFLAGS += $(OPENSSL_LDFLAGS)
 $(TEST_DIR)/test_banner: LDLIBS  += $(OPENSSL_LDLIBS)
 $(TEST_DIR)/test_banner: tests/test_banner.c $(OBJ_DIR)/service/banner.o $(CONN_OBJS)
+
+# Real servers on 127.0.0.1: the scan modules, the thread pool and sockets.
+$(TEST_DIR)/test_detect_tls: LDFLAGS += $(OPENSSL_LDFLAGS)
+$(TEST_DIR)/test_detect_tls: LDLIBS  += $(OPENSSL_LDLIBS)
+$(TEST_DIR)/test_detect_tls: tests/test_detect_tls.c $(OBJ_DIR)/scan/detect_tls.o \
+	$(OBJ_DIR)/scan/connect_scan.o $(OBJ_DIR)/scan/scan_result.o $(OBJ_DIR)/core/thread_pool.o \
+	$(OBJ_DIR)/net/socket_utils.o $(OBJ_DIR)/net/target.o $(OBJ_DIR)/service/banner.o $(CONN_OBJS)
 
 $(TEST_DIR)/%:
 	@mkdir -p $(dir $@)

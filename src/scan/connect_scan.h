@@ -9,8 +9,9 @@
 #include "scan/scan_result.h"
 #include "service/probe.h"
 
-struct conn;   /* net/conn.h */
-struct banner; /* service/banner.h */
+struct conn;        /* net/conn.h */
+struct banner;      /* service/banner.h */
+struct tls_context; /* net/tls.h */
 
 struct scan_options {
     int timeout_ms;                  /* per-port connect timeout */
@@ -18,6 +19,8 @@ struct scan_options {
     bool grab_banners;               /* read what open ports send */
     int banner_timeout_ms;           /* how long to wait for each banner probe */
     const struct probe_list *probes; /* required when grab_banners is set; not owned */
+    /* Required by scan_detect_tls(); not owned. Not const: OpenSSL counts references. */
+    struct tls_context *tls_context;
 };
 
 /*
